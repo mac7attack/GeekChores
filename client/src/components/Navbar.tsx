@@ -1,0 +1,141 @@
+import {
+  CheckSquare,
+  Coins,
+  Flame,
+  LogOut,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  Swords,
+  UserCircle2,
+  Wrench,
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { AvatarSvg } from './AvatarSvg';
+
+export type NavTab = 'missions' | 'approvals' | 'shop' | 'avatar' | 'forge' | 'command';
+
+interface NavbarProps {
+  activeTab: NavTab;
+  onSelectTab: (tab: NavTab) => void;
+}
+
+export function Navbar({ activeTab, onSelectTab }: NavbarProps) {
+  const { user, householdName, theme, pendingCount, logout } = useAuth();
+  if (!user) return null;
+
+  const isManager = user.role === 'admin' || user.role === 'adult';
+  const xpRange = Math.max(1, user.nextLevelXp - user.currentLevelXp);
+  const xpProgress = Math.min(100, Math.round(((user.xp - user.currentLevelXp) / xpRange) * 100));
+
+  const tabs: { id: NavTab; label: string; icon: React.ReactNode; badge?: number; highlight?: boolean }[] = [
+    { id: 'missions', label: theme.terminology.missions, icon: <CheckSquare className="h-4 w-4" /> },
+    ...(isManager
+      ? [
+          {
+            id: 'approvals' as NavTab,
+            label: 'Approvals',
+            icon: <ShieldCheck className="h-4 w-4" />,
+            badge: pendingCount > 0 ? pendingCount : undefined,
+          },
+        ]
+      : []),
+    { id: 'shop', label: 'Shop', icon: <ShoppingBag className="h-4 w-4" /> },
+    { id: 'avatar', label: 'Avatar', icon: <UserCircle2 className="h-4 w-4" /> },
+    {
+      id: 'forge',
+      label: 'Forge',
+      icon: <Swords className="h-4 w-4" />,
+      highlight: user.level >= 5 && !user.avatar.laserSwordForged,
+    },
+    ...(isManager
+      ? [{ id: 'command' as NavTab, label: 'Command', icon: <Wrench className="h-4 w-4" /> }]
+      : []),
+  ];
+
+  return (
+    <header className="sticky top-0 z-30 border-b border-sky-400/20 bg-space-950/90 backdrop-blur-lg">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+        {/* Brand */}
+        <button
+          onClick={() => onSelectTab('missions')}
+          className="flex items-center gap-2.5 text-left"
+        >
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 shadow-neon">
+            <Sparkles className="h-5 w-5 text-white" />
+          </div>
+          <div>
+            <div className="text-base font-extrabold tracking-wide text-white">
+              {theme.terminology.appTitle}
+            </div>
+            <div className="text-xs text-sky-300/80">{householdName}</div>
+          </div>
+        </button>
+
+        {/* User Mini HUD */}
+        <div className="flex items-center gap-3">
+          <div className="hidden items-center gap-3 rounded-xl border border-slate-700/70 bg-space-900/90 px-3 py-1.5 sm:flex">
+            <AvatarSvg avatar={user.avatar} size={36} />
+            <div className="min-w-[115px]">
+              <div className="flex items-center justify-between gap-2 text-xs font-bold text-white">
+                <span className="truncate">{user.displayName}</span>
+                <span className="rounded bg-sky-500/20 px-1.5 py-0.5 text-[10px] text-sky-300">
+                  LVL {user.level}
+                </span>
+              </div>
+              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-sky-400 to-indigo-400 transition-all"
+                  style={{ width: `${xpProgress}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-sm font-bold text-amber-300">
+            <Coins className="h-4 w-4 text-amber-400" />
+            <span>{user.credits}</span>
+          </div>
+
+          <button
+            onClick={() => void logout()}
+            title="Switch Explorer / Sign Out"
+            className="hud-btn-ghost px-3 py-2 text-xs"
+          >
+            <LogOut className="h-4 w-4" />
+            <span className="hidden md:inline">Switch</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Nav Tabs (Tablet-friendly horizontal bar) */}
+      <nav className="mx-auto flex max-w-6xl gap-1.5 overflow-x-auto px-4 pb-2.5">
+        {tabs.map((tab) => {
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => onSelectTab(tab.id)}
+              className={`relative flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
+                active
+                  ? 'bg-sky-500/20 text-sky-200 ring-1 ring-sky-400/60'
+                  : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-100'
+              }`}
+            >
+              {tab.icon}
+              <span>{tab.label}</span>
+              {tab.badge !== undefined && (
+                <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[11px] font-bold leading-none text-white">
+                  {tab.badge}
+                </span>
+              )}
+              {tab.highlight && (
+                <Flame className="h-3.5 w-3.5 animate-pulse text-amber-400" />
+              )}
+            </button>
+          );
+        })}
+      </nav>
+    </header>
+  );
+}

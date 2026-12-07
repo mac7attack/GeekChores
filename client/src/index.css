@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --theme-bg-primary: #050816;
+  --theme-bg-card: #0e1730;
+  --theme-accent-primary: #38bdf8;
+  --theme-accent-secondary: #a855f7;
+  --theme-accent-gold: #facc15;
+}
+
+body {
+  background-color: var(--theme-bg-primary);
+  background-image:
+    radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.14), transparent 38%),
+    radial-gradient(circle at 85% 20%, rgba(168, 85, 247, 0.14), transparent 40%),
+    radial-gradient(circle at 50% 90%, rgba(14, 165, 233, 0.08), transparent 45%),
+    radial-gradient(1px 1px at 20px 30px, rgba(255, 255, 255, 0.45), transparent),
+    radial-gradient(1px 1px at 90px 140px, rgba(255, 255, 255, 0.35), transparent),
+    radial-gradient(1.5px 1.5px at 210px 80px, rgba(186, 230, 253, 0.5), transparent),
+    radial-gradient(1px 1px at 310px 210px, rgba(255, 255, 255, 0.3), transparent);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 260px 260px, 320px 320px, 380px 380px, 410px 410px;
+  min-height: 100vh;
+}
+
+.hud-card {
+  @apply rounded-2xl border border-sky-400/20 bg-space-900/80 backdrop-blur-md shadow-lg;
+}
+
+.hud-btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 px-4 py-2.5 font-semibold text-white shadow-neon transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+.hud-btn-gold {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 px-4 py-2.5 font-bold text-slate-950 shadow-gold transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+.hud-btn-ghost {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700/80 bg-slate-800/60 px-4 py-2 font-medium text-slate-200 transition hover:border-sky-400/50 hover:bg-slate-800 active:scale-[0.98] disabled:opacity-50;
+}
+
+.hud-input {
+  @apply w-full rounded-xl border border-slate-700 bg-space-950/90 px-3.5 py-2.5 text-slate-100 placeholder-slate-500 outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-400/20;
+}
+
+@keyframes bladePulse {
+  0%, 100% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.laser-blade-glow {
+  animation: bladePulse 1.8s ease-in-out infinite;
+}

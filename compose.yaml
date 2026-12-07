@@ -1,0 +1,25 @@
+name: geekchores
+
+services:
+  geekchores:
+    build: .
+    container_name: geekchores
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${HOST_PORT:-8092}:8080"
+    environment:
+      PORT: 8080
+      DATA_DIR: /data
+      SESSION_SECRET: ${SESSION_SECRET:-change-me-in-env}
+      TZ: ${TZ:-America/New_York}
+    volumes:
+      - geekchores_data:/data
+    networks:
+      - caswelling_net
+
+volumes:
+  geekchores_data:
+
+networks:
+  caswelling_net:
+    external: true

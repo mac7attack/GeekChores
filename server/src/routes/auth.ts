@@ -1,0 +1,248 @@
+import { Router } from 'express';
+import {
+  db,
+  getSetting,
+  grantStarterGear,
+  logActivity,
+  parseAvatar,
+  seedInitialContent,
+  setSetting,
+} from '../db.js';
+import {
+  clearSessionCookie,
+  createSession,
+  destroySession,
+  getUserById,
+  hashSecret,
+  requireAuth,
+  setSessionCookie,
+  verifySecret,
+  type AuthedRequest,
+} from '../auth.js';
+import {
+  calculateLevelFromXp,
+  DEFAULT_AVATAR_CONFIG,
+  type AvatarConfig,
+  type UserRole,
+} from '../../../shared/types.js';
+import { getRankForLevel } from '../../../shared/themes/index.js';
+
+export const authRouter = Router();
+
+function isInitialized(): boolean {
+  const row = db
+    .prepare('SELECT COUNT(*) as cnt FROM users')
+    .get() as { cnt: number };
+  return row.cnt > 0;
+}
+
+authRouter.get('/status', (req: AuthedRequest, res) => {
+  const initialized = isInitialized();
+  const householdName = getSetting('household_name', 'Starfarer Base');
+  const themeId = getSetting('theme_id', 'galactic-quest');
+  const timezone = getSetting('timezone', process.env.TZ || 'America/New_York');
+
+  const token = req.cookies?.geekchores_session as string | undefined;
+  let user = null;
+  if (token) {
+    const session = db
+      .prepare(
+        `SELECT s.user_id, s.expires_at
+         FROM sessions s
+         JOIN users u ON u.id = s.user_id
+         WHERE s.token = ? AND u.active = 1`
+      )
+      .get(token) as { user_id: number; expires_at: string } | undefined;
+
+    if (session && new Date(session.expires_at).getTime() >= Date.now()) {
+      user = getUserById(session.user_id);
+    }
+  }
+
+  res.json({ initialized, householdName, themeId, timezone, user });
+});
+
+authRouter.post('/setup', (req, res) => {
+  if (isInitialized()) {
+    res.status(409).json({ error: 'Household is already initialized.' });
+    return;
+  }
+
+  const {
+    householdName = 'Starfarer Base',
+    displayName,
+    username,
+    password,
+    timezone,
+    avatar,
+  } = req.body as {
+    householdName?: string;
+    displayName?: string;
+    username?: string;
+    password?: string;
+    timezone?: string;
+    avatar?: Partial<AvatarConfig>;
+  };
+
+  if (!displayName || displayName.trim().length < 2) {
+    res.status(400).json({ error: 'Admin display name must be at least 2 characters.' });
+    return;
+  }
+  if (!password || password.length < 4) {
+    res.status(400).json({ error: 'Admin password must be at least 4 characters.' });
+    return;
+  }
+
+  const cleanUsername = (
+    username?.trim() ||
+    displayName
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '')
+  ).slice(0, 24) || 'commander';
+
+  const avatarConfig: AvatarConfig = {
+    ...DEFAULT_AVATAR_CONFIG,
+    ...(avatar || {}),
+    equippedShirt: 'shirt_cadet_tunic',
+    equippedPants: 'pants_explorer_trousers',
+    laserSwordForged: false,
+    equippedLaserSword: false,
+  };
+
+  const passwordHash = hashSecret(password);
+
+  const tx = db.transaction(() => {
+    setSetting('household_name', householdName.trim() || 'Starfarer Base');
+    if (timezone && typeof timezone === 'string') {
+      setSetting('timezone', timezone);
+    }
+
+    const result = db
+      .prepare(
+        `INSERT INTO users (username, display_name, role, password_hash, pin_hash, xp, credits, avatar_json, active)
+         VALUES (?, ?, 'admin', ?, NULL, 0, 50, ?, 1)`
+      )
+      .run(cleanUsername, displayName.trim(), passwordHash, JSON.stringify(avatarConfig));
+
+    const adminId = Number(result.lastInsertRowid);
+    grantStarterGear(adminId);
+    seedInitialContent(adminId);
+    logActivity(
+      adminId,
+      'setup',
+      `${displayName.trim()} launched ${householdName.trim() || 'Starfarer Base'} with 20 starter missions!`
+    );
+    return adminId;
+  });
+
+  const adminId = tx();
+  const token = createSession(adminId);
+  setSessionCookie(req, res, token);
+  const user = getUserById(adminId);
+
+  res.status(201).json({ user });
+});
+
+authRouter.get('/roster', (_req, res) => {
+  const themeId = getSetting('theme_id', 'galactic-quest');
+  const rows = db
+    .prepare(
+      `SELECT id, username, display_name, role, pin_hash, xp, credits, avatar_json
+       FROM users
+       WHERE active = 1
+       ORDER BY CASE role WHEN 'admin' THEN 0 WHEN 'adult' THEN 1 ELSE 2 END, display_name ASC`
+    )
+    .all() as {
+    id: number;
+    username: string;
+    display_name: string;
+    role: UserRole;
+    pin_hash: string | null;
+    xp: number;
+    credits: number;
+    avatar_json: string;
+  }[];
+
+  const roster = rows.map((r) => {
+    const { level } = calculateLevelFromXp(r.xp);
+    return {
+      id: r.id,
+      username: r.username,
+      displayName: r.display_name,
+      role: r.role,
+      hasPin: Boolean(r.pin_hash),
+      requiresPassword: r.role === 'admin' || r.role === 'adult',
+      level,
+      rankTitle: getRankForLevel(level, themeId),
+      credits: r.credits,
+      avatar: parseAvatar(r.avatar_json),
+    };
+  });
+
+  res.json({ roster });
+});
+
+authRouter.post('/login', (req, res) => {
+  const { userId, username, password, pin } = req.body as {
+    userId?: number;
+    username?: string;
+    password?: string;
+    pin?: string;
+  };
+
+  let row:
+    | {
+        id: number;
+        role: UserRole;
+        password_hash: string | null;
+        pin_hash: string | null;
+        active: number;
+      }
+    | undefined;
+
+  if (typeof userId === 'number') {
+    row = db
+      .prepare('SELECT id, role, password_hash, pin_hash, active FROM users WHERE id = ?')
+      .get(userId) as typeof row;
+  } else if (typeof username === 'string' && username.trim()) {
+    row = db
+      .prepare('SELECT id, role, password_hash, pin_hash, active FROM users WHERE username = ?')
+      .get(username.trim()) as typeof row;
+  }
+
+  if (!row || row.active !== 1) {
+    res.status(401).json({ error: 'Explorer not found or inactive.' });
+    return;
+  }
+
+  if (row.role === 'admin' || row.role === 'adult') {
+    if (!password || !verifySecret(password, row.password_hash)) {
+      res.status(401).json({ error: 'Incorrect password.' });
+      return;
+    }
+  } else {
+    // Kid login: optional 4-digit PIN
+    if (row.pin_hash) {
+      if (!pin || !verifySecret(pin, row.pin_hash)) {
+        res.status(401).json({ error: 'Incorrect 4-digit PIN.' });
+        return;
+      }
+    }
+  }
+
+  const token = createSession(row.id);
+  setSessionCookie(req, res, token);
+  res.json({ user: getUserById(row.id) });
+});
+
+authRouter.post('/logout', (req: AuthedRequest, res) => {
+  const token = req.cookies?.geekchores_session as string | undefined;
+  if (token) destroySession(token);
+  clearSessionCookie(res);
+  res.json({ ok: true });
+});
+
+authRouter.get('/me', requireAuth, (req: AuthedRequest, res) => {
+  res.json({ user: req.user });
+});

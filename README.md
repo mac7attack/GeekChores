@@ -1,0 +1,83 @@
+# GeekChores
+
+A self-hosted, sci-fi RPG household chore tracker and rewards web app built for families, tablets, and phones. Complete missions, earn XP and Galactic Credits, customize layered SVG avatars with hats, tunics, pants, and starships, redeem real-life family rewards, and unlock the **Laser Sword Forge** Snake mini-game at Level 5!
+
+## Features
+
+- **Household Roster & Roles**: Admin can add **Adults (Parents)** and **Kids**—everyone gets a customizable RPG avatar and can be assigned chores.
+- **Tablet-Friendly Family Sign-In**: Avatar Picker kiosk with optional 4-digit PIN (or 1-tap sign-in) for kids and password protection for adults/admins.
+- **20 Pre-Populated Standard Missions**: Ready out of the box on first launch, and fully editable alongside unlimited custom chores created by Admins and Parents.
+- **Flexible Assignment & Schedule Modes**:
+  - **Single Explorer** or **Multiple Explorers**
+  - **Rotating Duty** (automatically advances to the next person in order upon completion)
+  - **Family Squad Mission** (everyone in the squad must finish before everyone earns the reward)
+  - **Daily**, **Weekly**, and **One-Time** schedules
+- **Approval & Camera Photo Validation**: Choose Instant Complete, Parent Approval, or **Photo Proof** (kids snap a photo right from a tablet camera and upload it for parent inspection).
+- **RPG Progression & Layered SVG Avatar Hangar**: Earn XP to level up through Galactic Ranks and spend Credits on Hats/Helmets, Shirts/Tunics, Pants/Boots, Starships, and Laser Sword Parts—all rendered live on your SVG character.
+- **Real-Life Rewards Shop**: Redeem Credits for family perks (e.g., *30 Minutes Later Bedtime*, *Family Game Night Pick*, *Choose Dinner Menu*) with a parent fulfillment queue.
+- **Level 5 Laser Sword Forge (Snake Mini-Game)**: Reach **Level 5** and collect all **5 Laser Sword parts** to unlock the **Plasma Conduit Snake** mini-game (keyboard, touch-swipe, and on-screen D-pad). Win to forge and equip your glowing custom Laser Sword!
+- **Modular Theme Engine (v2/v3 Ready)**: Architected around pluggable theme definitions in `shared/themes/` so Admins will be able to switch themes (e.g., Super Hero Academy, Realm of Dragons & Wizards) in future releases.
+
+## Quick Start (Docker Compose)
+
+1. Copy the example environment file and set a strong `SESSION_SECRET`:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Ensure your external Docker network exists (or update `compose.yaml` to match your tunnel network):
+
+   ```bash
+   docker network create caswelling_net
+   ```
+
+   *(Skip if your `cloudflared` network already exists.)*
+
+3. Build and deploy:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+4. Check status and logs:
+
+   ```bash
+   docker compose ps
+   docker compose logs -f
+   ```
+
+5. Open `http://127.0.0.1:8092` (or your Cloudflare Tunnel hostname) and complete the first-run **Admin Commander** setup wizard.
+
+## Cloudflare Tunnel Configuration
+
+Because the `geekchores` container attaches to the `caswelling_net` Docker network alongside `cloudflared`, add a **Public Hostname** route in Cloudflare Zero Trust (`Networks -> Tunnels -> Your Tunnel -> Public Hostname -> Add a public hostname`):
+
+| Field | Value |
+| --- | --- |
+| **Subdomain** | `chores` *(or `geekchores`, whatever you prefer)* |
+| **Domain** | *Your Cloudflare domain* |
+| **Service Type** | `HTTP` |
+| **URL** | `geekchores:8080` |
+
+> **Tip:** Using HTTPS via Cloudflare Tunnel also enables direct tablet/mobile camera access (`capture="environment"`) across all iOS/Android browsers.
+
+## Environment Variables
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `PORT` | `8080` | Internal HTTP port inside the container |
+| `HOST_PORT` | `8092` | Localhost port mapped on the Docker host (`127.0.0.1:HOST_PORT:8080`) |
+| `SESSION_SECRET` | *(required)* | Random secret string for session security |
+| `TZ` | `America/New_York` | Default IANA timezone for daily/weekly chore resets |
+| `DATA_DIR` | `/data` | Persistent directory for SQLite DB (`geekchores.db`) and uploaded photos |
+
+## Tech Stack
+
+- **Backend**: Node.js 22, Express, TypeScript, SQLite (`better-sqlite3`), Multer
+- **Frontend**: React 19, TypeScript, Vite, Tailwind CSS, Lucide Icons, HTML5 Canvas Snake Engine
+- **Deployment**: Multi-stage Docker image with non-root user and persistent named volume
+
+## License
+
+MIT
