@@ -80,10 +80,10 @@ export function AvatarStudioPage() {
         <div>
           <h1 className="flex items-center gap-2.5 text-2xl font-extrabold text-white">
             <Palette className="h-6 w-6 text-sky-400" />
-            Avatar Hangar
+            {theme.terminology.outfitterName}
           </h1>
           <p className="text-sm text-slate-400">
-            Customize your Starfarer appearance, swap equipped gear, and show off your forged Laser Sword!
+            Customize your {theme.terminology.memberSingular.toLowerCase()}, swap equipped gear, and show off your forged {theme.terminology.signatureWeapon}!
           </p>
         </div>
 
@@ -110,7 +110,8 @@ export function AvatarStudioPage() {
           {draft.laserSwordForged && (
             <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-purple-500/20 px-3 py-1 text-xs font-bold text-purple-200">
               <Swords className="h-3.5 w-3.5" />
-              {BLADE_COLORS[draft.laserSwordColor].name} Laser Sword
+              {(theme.bladeColors?.[draft.laserSwordColor] || BLADE_COLORS[draft.laserSwordColor]).name}{' '}
+              {theme.terminology.signatureWeapon}
             </div>
           )}
         </div>
@@ -221,10 +222,10 @@ export function AvatarStudioPage() {
 
             {(
               [
-                ['hat', 'Hat / Helmet', 'equippedHat', true],
-                ['shirt', 'Shirt / Tunic', 'equippedShirt', false],
-                ['pants', 'Pants / Boots', 'equippedPants', false],
-                ['ship', 'Docked Starship', 'equippedShip', true],
+                ['hat', theme.terminology.hatLabel, 'equippedHat', true],
+                ['shirt', theme.terminology.shirtLabel, 'equippedShirt', false],
+                ['pants', theme.terminology.pantsLabel, 'equippedPants', false],
+                ['ship', theme.terminology.companionSingular, 'equippedShip', true],
               ] as const
             ).map(([cat, label, field, allowNone]) => {
               const items = ownedByCategory(cat);
@@ -276,7 +277,7 @@ export function AvatarStudioPage() {
               <div className="flex items-center justify-between">
                 <h2 className="flex items-center gap-2 text-base font-bold text-white">
                   <Swords className="h-4 w-4 text-purple-400" />
-                  Forged Laser Sword
+                  Forged {theme.terminology.signatureWeapon}
                 </h2>
                 <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-sky-300">
                   <input
@@ -296,23 +297,26 @@ export function AvatarStudioPage() {
                   Plasma Crystal Color
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {(Object.keys(BLADE_COLORS) as BladeColorId[]).map((cid) => (
-                    <button
-                      key={cid}
-                      onClick={() => setDraft({ ...draft, laserSwordColor: cid })}
-                      className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold ${
-                        draft.laserSwordColor === cid
-                          ? 'bg-slate-700 text-white ring-2 ring-white'
-                          : 'bg-slate-800/80 text-slate-300'
-                      }`}
-                    >
-                      <span
-                        className="h-3 w-3 rounded-full"
-                        style={{ backgroundColor: BLADE_COLORS[cid].glow }}
-                      />
-                      {BLADE_COLORS[cid].name}
-                    </button>
-                  ))}
+                  {(Object.keys(BLADE_COLORS) as BladeColorId[]).map((cid) => {
+                    const col = theme.bladeColors?.[cid] || BLADE_COLORS[cid];
+                    return (
+                      <button
+                        key={cid}
+                        onClick={() => setDraft({ ...draft, laserSwordColor: cid })}
+                        className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold ${
+                          draft.laserSwordColor === cid
+                            ? 'bg-slate-700 text-white ring-2 ring-white'
+                            : 'bg-slate-800/80 text-slate-300'
+                        }`}
+                      >
+                        <span
+                          className="h-3 w-3 rounded-full"
+                          style={{ backgroundColor: col.glow }}
+                        />
+                        {col.name}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 

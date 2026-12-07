@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
 import { db, getSetting, parseAvatar } from './db.js';
 import { calculateLevelFromXp, type UserPublic, type UserRole } from '../../shared/types.js';
-import { getRankForLevel } from '../../shared/themes/index.js';
+import { getRankForThemeLevel } from './themeLoader.js';
 
 export const SESSION_COOKIE_NAME = 'geekchores_session';
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 14; // 14 days
@@ -87,7 +87,7 @@ export function toUserPublic(row: DbUserRow): UserPublic {
     hasPin: Boolean(row.pin_hash),
     xp: row.xp,
     level,
-    rankTitle: getRankForLevel(level, themeId),
+    rankTitle: getRankForThemeLevel(level, themeId),
     nextLevelXp,
     currentLevelXp,
     credits: row.credits,

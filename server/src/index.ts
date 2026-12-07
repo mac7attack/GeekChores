@@ -9,7 +9,7 @@ import { usersRouter } from './routes/users.js';
 import { choresRouter } from './routes/chores.js';
 import { shopRouter } from './routes/shop.js';
 import { forgeRouter } from './routes/forge.js';
-import { adminRouter, uploadsRouter } from './routes/admin.js';
+import { adminRouter, themesRouter, uploadsRouter } from './routes/admin.js';
 
 initDatabase();
 
@@ -37,6 +37,7 @@ app.use('/api/users', usersRouter);
 app.use('/api/chores', choresRouter);
 app.use('/api/shop', shopRouter);
 app.use('/api/forge', forgeRouter);
+app.use('/api/themes', themesRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api/uploads', uploadsRouter);
 

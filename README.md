@@ -16,7 +16,7 @@ A self-hosted, sci-fi RPG household chore tracker and rewards web app built for 
 - **RPG Progression & Layered SVG Avatar Hangar**: Earn XP to level up through Galactic Ranks and spend Credits on Hats/Helmets, Shirts/Tunics, Pants/Boots, Starships, and Laser Sword Parts—all rendered live on your SVG character.
 - **Real-Life Rewards Shop**: Redeem Credits for family perks (e.g., *30 Minutes Later Bedtime*, *Family Game Night Pick*, *Choose Dinner Menu*) with a parent fulfillment queue.
 - **Level 5 Laser Sword Forge (Snake Mini-Game)**: Reach **Level 5** and collect all **5 Laser Sword parts** to unlock the **Plasma Conduit Snake** mini-game (keyboard, touch-swipe, and on-screen D-pad). Win to forge and equip your glowing custom Laser Sword!
-- **Modular Theme Engine (v2/v3 Ready)**: Architected around pluggable theme definitions in `shared/themes/` so Admins will be able to switch themes (e.g., Super Hero Academy, Realm of Dragons & Wizards) in future releases.
+- **Drop-In Theme Packs (`themes/`)**: Includes 4 ready-to-use themes (**Galactic Starfarer**, **Super Hero Academy**, **Realm of Dragons & Wizards**, and **Robot Workshop**) with instant admin theme switching, theme-aware SVG avatars/companions/weapons, and automatic discovery of any new standardized `*.json` theme pack dropped into `themes/` (or `/data/themes/` at runtime!). See [themes/README.md](themes/README.md) to author your own.
 
 ## Quick Start (Docker Compose)
 

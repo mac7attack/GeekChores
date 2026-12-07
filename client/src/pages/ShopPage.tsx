@@ -35,7 +35,7 @@ const RARITY_STYLES: Record<GearItemDTO['rarity'], string> = {
 };
 
 export function ShopPage({ onNavigate }: ShopPageProps) {
-  const { user, setUser, refreshPendingCount } = useAuth();
+  const { user, theme, setUser, refreshPendingCount } = useAuth();
   const [gear, setGear] = useState<GearItemDTO[]>([]);
   const [realRewards, setRealRewards] = useState<RealRewardDTO[]>([]);
   const [redemptions, setRedemptions] = useState<RewardRedemptionDTO[]>([]);
@@ -141,10 +141,10 @@ export function ShopPage({ onNavigate }: ShopPageProps) {
         <div>
           <h1 className="flex items-center gap-2.5 text-2xl font-extrabold text-white">
             <ShoppingBag className="h-6 w-6 text-amber-400" />
-            Starport Exchange
+            {theme.terminology.shopName}
           </h1>
           <p className="text-sm text-slate-400">
-            Spend hard-earned Credits on Avatar Gear, Laser Sword Parts, or Real-Life Rewards!
+            Spend hard-earned {theme.terminology.currency} on Avatar Gear, {theme.terminology.forgePartLabel}, or Real-Life Rewards!
           </p>
         </div>
 
@@ -155,7 +155,7 @@ export function ShopPage({ onNavigate }: ShopPageProps) {
               Your Balance
             </div>
             <div className="text-lg font-extrabold leading-none text-amber-300">
-              {user.credits} Credits
+              {user.credits} {theme.terminology.currency}
             </div>
           </div>
         </div>
@@ -172,7 +172,7 @@ export function ShopPage({ onNavigate }: ShopPageProps) {
           }`}
         >
           <Shirt className="h-4 w-4" />
-          Avatar Gear &amp; Starships
+          Gear &amp; {theme.terminology.companionLabel}
         </button>
         <button
           onClick={() => setSection('parts')}
@@ -183,7 +183,7 @@ export function ShopPage({ onNavigate }: ShopPageProps) {
           }`}
         >
           <Swords className="h-4 w-4" />
-          Laser Sword Parts ({ownedPartsCount}/{swordParts.length})
+          {theme.terminology.forgePartLabel} ({ownedPartsCount}/{swordParts.length})
         </button>
         <button
           onClick={() => setSection('rewards')}
@@ -229,10 +229,10 @@ export function ShopPage({ onNavigate }: ShopPageProps) {
               {(
                 [
                   ['all', 'All Gear'],
-                  ['hat', 'Hats & Helmets'],
-                  ['shirt', 'Shirts & Armor'],
-                  ['pants', 'Pants & Boots'],
-                  ['ship', 'Starships'],
+                  ['hat', theme.terminology.hatLabel],
+                  ['shirt', theme.terminology.shirtLabel],
+                  ['pants', theme.terminology.pantsLabel],
+                  ['ship', theme.terminology.companionLabel],
                 ] as const
               ).map(([cat, label]) => (
                 <button
@@ -311,7 +311,7 @@ export function ShopPage({ onNavigate }: ShopPageProps) {
                           className="hud-btn-gold flex-1 py-2 text-xs"
                         >
                           <Coins className="h-3.5 w-3.5" />
-                          {item.price} Cr
+                          {item.price} {theme.terminology.currencyShort}
                         </button>
                       )}
                     </div>
@@ -329,7 +329,7 @@ export function ShopPage({ onNavigate }: ShopPageProps) {
           <div className="hud-card flex flex-wrap items-center justify-between gap-4 border-purple-400/35 bg-purple-950/20 p-5">
             <div>
               <h2 className="text-lg font-bold text-white">
-                Collect All 5 Parts + Reach Level 5 to Unlock the Laser Sword Forge!
+                Collect All 5 {theme.terminology.forgePartLabel} + Reach Level 5 to Unlock {theme.terminology.forgeName}!
               </h2>
               <p className="mt-1 text-sm text-purple-200/80">
                 Current Progress: <strong>{ownedPartsCount}/5 Parts</strong> ·{' '}
@@ -338,7 +338,7 @@ export function ShopPage({ onNavigate }: ShopPageProps) {
             </div>
             <button onClick={() => onNavigate('forge')} className="hud-btn-primary">
               <Swords className="h-4 w-4" />
-              Open Laser Forge
+              Open {theme.terminology.forgeName}
             </button>
           </div>
 
@@ -382,7 +382,7 @@ export function ShopPage({ onNavigate }: ShopPageProps) {
                         className="hud-btn-gold w-full py-2.5 text-sm"
                       >
                         <Sparkles className="h-4 w-4" />
-                        Buy Part · {part.price} Credits
+                        Buy Part · {part.price} {theme.terminology.currency}
                       </button>
                     )}
                   </div>
@@ -407,7 +407,7 @@ export function ShopPage({ onNavigate }: ShopPageProps) {
                         <Gift className="h-5 w-5" />
                       </span>
                       <span className="rounded-full bg-amber-400/15 px-3 py-1 text-xs font-extrabold text-amber-300">
-                        {reward.price} Credits
+                        {reward.price} {theme.terminology.currency}
                       </span>
                     </div>
                     <h3 className="mt-3 text-lg font-bold text-white">{reward.name}</h3>
@@ -420,7 +420,9 @@ export function ShopPage({ onNavigate }: ShopPageProps) {
                     className="hud-btn-gold mt-4 w-full py-2.5 text-sm"
                   >
                     <Rocket className="h-4 w-4" />
-                    {canAfford ? 'Redeem Reward' : `Need ${reward.price - user.credits} more Cr`}
+                    {canAfford
+                      ? 'Redeem Reward'
+                      : `Need ${reward.price - user.credits} more ${theme.terminology.currencyShort}`}
                   </button>
                 </div>
               );

@@ -11,14 +11,14 @@ import {
   type BladeColorId,
   type ForgeStatusDTO,
 } from '../../../shared/types.js';
-import { getTheme } from '../../../shared/themes/index.js';
+import { getThemePack } from '../themeLoader.js';
 
 export const forgeRouter = Router();
 forgeRouter.use(requireAuth);
 
 function computeForgeStatus(userId: number): ForgeStatusDTO {
   const user = getUserById(userId)!;
-  const theme = getTheme(getSetting('theme_id', 'galactic-quest'));
+  const theme = getThemePack(getSetting('theme_id', 'galactic-quest'));
   const ownedSet = new Set(user.ownedGearIds);
 
   const requiredParts = LASER_SWORD_PART_IDS.map((partId) => {
@@ -105,18 +105,20 @@ forgeRouter.post('/complete', (req: AuthedRequest, res) => {
       'UPDATE users SET avatar_json = ?, snake_high_score = ? WHERE id = ?'
     ).run(JSON.stringify(nextAvatar), newHigh, userId);
 
+    const theme = getThemePack(getSetting('theme_id', 'galactic-quest'));
+    const bladeLabel = theme.bladeColors?.[color]?.name || BLADE_COLORS[color].name;
     if (firstForge) {
       grant = grantUserRewards(userId, 100, 50);
       logActivity(
         userId,
         'laser_sword_forged',
-        `${user.displayName} conquered the Laser Sword Forge and ignited a ${BLADE_COLORS[color].name} Laser Sword! (+100 XP, +50 Credits)`
+        `${user.displayName} conquered the ${theme.terminology.forgeName} and crafted a ${bladeLabel} ${theme.terminology.signatureWeapon}! (+100 XP, +50 ${theme.terminology.currency})`
       );
     } else {
       logActivity(
         userId,
         'laser_sword_reforged',
-        `${user.displayName} recalibrated their Laser Sword in ${BLADE_COLORS[color].name} (Forge Score: ${cleanScore})!`
+        `${user.displayName} recalibrated their ${theme.terminology.signatureWeapon} in ${bladeLabel} (Forge Score: ${cleanScore})!`
       );
     }
   });

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { db, getSetting, logActivity, parseAvatar } from '../db.js';
 import { getUserById, requireAuth, requireRole, type AuthedRequest } from '../auth.js';
-import { getTheme } from '../../../shared/themes/index.js';
+import { getThemePack } from '../themeLoader.js';
 import type { AvatarConfig, RealRewardDTO } from '../../../shared/types.js';
 
 export const shopRouter = Router();
@@ -9,7 +9,7 @@ shopRouter.use(requireAuth);
 
 shopRouter.get('/', (req: AuthedRequest, res) => {
   const themeId = getSetting('theme_id', 'galactic-quest');
-  const theme = getTheme(themeId);
+  const theme = getThemePack(themeId);
   const user = req.user!;
   const ownedSet = new Set(user.ownedGearIds);
 
@@ -98,7 +98,7 @@ shopRouter.get('/', (req: AuthedRequest, res) => {
 
 shopRouter.post('/gear/:gearId/buy', (req: AuthedRequest, res) => {
   const gearId = String(req.params.gearId);
-  const theme = getTheme(getSetting('theme_id', 'galactic-quest'));
+  const theme = getThemePack(getSetting('theme_id', 'galactic-quest'));
   const item = theme.gearCatalog.find((g) => g.id === gearId);
 
   if (!item) {
@@ -145,7 +145,7 @@ shopRouter.post('/gear/:gearId/buy', (req: AuthedRequest, res) => {
     logActivity(
       user.id,
       'gear_purchase',
-      `${user.displayName} acquired ${item.name} from the Starport Exchange!`
+      `${user.displayName} acquired ${item.name} from ${theme.terminology.shopName}!`
     );
   });
 
@@ -155,7 +155,7 @@ shopRouter.post('/gear/:gearId/buy', (req: AuthedRequest, res) => {
 
 shopRouter.post('/gear/:gearId/equip', (req: AuthedRequest, res) => {
   const gearId = String(req.params.gearId);
-  const theme = getTheme(getSetting('theme_id', 'galactic-quest'));
+  const theme = getThemePack(getSetting('theme_id', 'galactic-quest'));
   const item = theme.gearCatalog.find((g) => g.id === gearId);
 
   if (!item || item.category === 'sword_part') {
@@ -300,10 +300,11 @@ shopRouter.post('/rewards/:id/redeem', (req: AuthedRequest, res) => {
       "INSERT INTO reward_redemptions (reward_id, user_id, cost, status) VALUES (?, ?, ?, 'pending')"
     ).run(reward.id, user.id, reward.price);
 
+    const activeTheme = getThemePack(getSetting('theme_id', 'galactic-quest'));
     logActivity(
       user.id,
       'reward_redeemed',
-      `${user.displayName} redeemed real-life reward "${reward.name}" for ${reward.price} Credits!`
+      `${user.displayName} redeemed real-life reward "${reward.name}" for ${reward.price} ${activeTheme.terminology.currency}!`
     );
   });
 

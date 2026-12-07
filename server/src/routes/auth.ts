@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  applyThemeToStandardChores,
   db,
   getSetting,
   grantStarterGear,
@@ -8,6 +9,12 @@ import {
   seedInitialContent,
   setSetting,
 } from '../db.js';
+import {
+  getRankForThemeLevel,
+  getThemePack,
+  listThemeSummaries,
+  loadAllThemes,
+} from '../themeLoader.js';
 import {
   clearSessionCookie,
   createSession,
@@ -25,7 +32,6 @@ import {
   type AvatarConfig,
   type UserRole,
 } from '../../../shared/types.js';
-import { getRankForLevel } from '../../../shared/themes/index.js';
 
 export const authRouter = Router();
 
@@ -59,7 +65,10 @@ authRouter.get('/status', (req: AuthedRequest, res) => {
     }
   }
 
-  res.json({ initialized, householdName, themeId, timezone, user });
+  const theme = getThemePack(themeId);
+  const availableThemes = listThemeSummaries();
+
+  res.json({ initialized, householdName, themeId: theme.id, timezone, theme, availableThemes, user });
 });
 
 authRouter.post('/setup', (req, res) => {
@@ -74,6 +83,7 @@ authRouter.post('/setup', (req, res) => {
     username,
     password,
     timezone,
+    themeId,
     avatar,
   } = req.body as {
     householdName?: string;
@@ -81,6 +91,7 @@ authRouter.post('/setup', (req, res) => {
     username?: string;
     password?: string;
     timezone?: string;
+    themeId?: string;
     avatar?: Partial<AvatarConfig>;
   };
 
@@ -112,8 +123,15 @@ authRouter.post('/setup', (req, res) => {
 
   const passwordHash = hashSecret(password);
 
+  const selectedTheme =
+    themeId && loadAllThemes().has(themeId) ? getThemePack(themeId) : getThemePack('galactic-quest');
+
   const tx = db.transaction(() => {
-    setSetting('household_name', householdName.trim() || 'Starfarer Base');
+    setSetting('theme_id', selectedTheme.id);
+    setSetting(
+      'household_name',
+      householdName.trim() || selectedTheme.terminology.defaultBaseName
+    );
     if (timezone && typeof timezone === 'string') {
       setSetting('timezone', timezone);
     }
@@ -128,10 +146,11 @@ authRouter.post('/setup', (req, res) => {
     const adminId = Number(result.lastInsertRowid);
     grantStarterGear(adminId);
     seedInitialContent(adminId);
+    applyThemeToStandardChores(selectedTheme.standardChoreTitles);
     logActivity(
       adminId,
       'setup',
-      `${displayName.trim()} launched ${householdName.trim() || 'Starfarer Base'} with 20 starter missions!`
+      `${displayName.trim()} launched ${householdName.trim() || selectedTheme.terminology.defaultBaseName} with the ${selectedTheme.name} theme!`
     );
     return adminId;
   });
@@ -174,7 +193,7 @@ authRouter.get('/roster', (_req, res) => {
       hasPin: Boolean(r.pin_hash),
       requiresPassword: r.role === 'admin' || r.role === 'adult',
       level,
-      rankTitle: getRankForLevel(level, themeId),
+      rankTitle: getRankForThemeLevel(level, themeId),
       credits: r.credits,
       avatar: parseAvatar(r.avatar_json),
     };

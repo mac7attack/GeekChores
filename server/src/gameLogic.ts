@@ -6,7 +6,7 @@ import {
   type ChoreDTO,
   type RecurrenceType,
 } from '../../shared/types.js';
-import { getRankForLevel } from '../../shared/themes/index.js';
+import { getRankForThemeLevel, getThemePack } from './themeLoader.js';
 
 export interface DbChoreRow {
   id: number;
@@ -262,7 +262,7 @@ export function grantUserRewards(
   const newCredits = Math.max(0, row.credits + creditsDelta);
   const newLevel = calculateLevelFromXp(newXp).level;
   const themeId = getSetting('theme_id', 'galactic-quest');
-  const newRankTitle = getRankForLevel(newLevel, themeId);
+  const newRankTitle = getRankForThemeLevel(newLevel, themeId);
 
   db.prepare('UPDATE users SET xp = ?, credits = ? WHERE id = ?').run(
     newXp,
@@ -350,10 +350,11 @@ export function finalizeApprovedCompletion(completionId: number): {
            WHERE chore_id = ? AND cycle_key = ? AND status = 'approved'`
         ).run(chore.id, completion.cycle_key);
 
+        const theme = getThemePack(getSetting('theme_id', 'galactic-quest'));
         logActivity(
           completion.user_id,
           'family_complete',
-          `Squad Mission "${chore.title}" completed by the whole crew! Everyone earned +${chore.xp_reward} XP & +${chore.credit_reward} Credits!`
+          `${theme.terminology.familyMission} "${chore.title}" completed by the whole crew! Everyone earned +${chore.xp_reward} XP & +${chore.credit_reward} ${theme.terminology.currency}!`
         );
 
         if (chore.recurrence === 'one_time') {
@@ -375,10 +376,11 @@ export function finalizeApprovedCompletion(completionId: number): {
       db.prepare('UPDATE chore_completions SET reward_granted = 1 WHERE id = ?').run(
         completion.id
       );
+      const theme = getThemePack(getSetting('theme_id', 'galactic-quest'));
       logActivity(
         completion.user_id,
         'chore_complete',
-        `${user.display_name} completed "${chore.title}" (+${chore.xp_reward} XP, +${chore.credit_reward} Credits).`
+        `${user.display_name} completed "${chore.title}" (+${chore.xp_reward} XP, +${chore.credit_reward} ${theme.terminology.currency}).`
       );
     }
 

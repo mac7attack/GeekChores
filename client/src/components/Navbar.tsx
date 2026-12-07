@@ -1,8 +1,10 @@
 import {
   CheckSquare,
   Coins,
+  Cpu,
   Flame,
   LogOut,
+  Shield,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
@@ -28,6 +30,15 @@ export function Navbar({ activeTab, onSelectTab }: NavbarProps) {
   const xpRange = Math.max(1, user.nextLevelXp - user.currentLevelXp);
   const xpProgress = Math.min(100, Math.round(((user.xp - user.currentLevelXp) / xpRange) * 100));
 
+  const BrandIcon =
+    theme.badgeIcon === 'shield'
+      ? Shield
+      : theme.badgeIcon === 'flame'
+      ? Flame
+      : theme.badgeIcon === 'cpu'
+      ? Cpu
+      : Sparkles;
+
   const tabs: { id: NavTab; label: string; icon: React.ReactNode; badge?: number; highlight?: boolean }[] = [
     { id: 'missions', label: theme.terminology.missions, icon: <CheckSquare className="h-4 w-4" /> },
     ...(isManager
@@ -49,7 +60,7 @@ export function Navbar({ activeTab, onSelectTab }: NavbarProps) {
       highlight: user.level >= 5 && !user.avatar.laserSwordForged,
     },
     ...(isManager
-      ? [{ id: 'command' as NavTab, label: 'Command', icon: <Wrench className="h-4 w-4" /> }]
+      ? [{ id: 'command' as NavTab, label: theme.terminology.commandCenter, icon: <Wrench className="h-4 w-4" /> }]
       : []),
   ];
 
@@ -61,8 +72,13 @@ export function Navbar({ activeTab, onSelectTab }: NavbarProps) {
           onClick={() => onSelectTab('missions')}
           className="flex items-center gap-2.5 text-left"
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 shadow-neon">
-            <Sparkles className="h-5 w-5 text-white" />
+          <div
+            className="flex h-10 w-10 items-center justify-center rounded-xl shadow-neon"
+            style={{
+              backgroundImage: `linear-gradient(135deg, ${theme.palette.accentPrimary}, ${theme.palette.accentSecondary})`,
+            }}
+          >
+            <BrandIcon className="h-5 w-5 text-white" />
           </div>
           <div>
             <div className="text-base font-extrabold tracking-wide text-white">
@@ -92,7 +108,10 @@ export function Navbar({ activeTab, onSelectTab }: NavbarProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-sm font-bold text-amber-300">
+          <div
+            title={theme.terminology.currency}
+            className="flex items-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-sm font-bold text-amber-300"
+          >
             <Coins className="h-4 w-4 text-amber-400" />
             <span>{user.credits}</span>
           </div>

@@ -48,7 +48,7 @@ function randomFood(snake: Point[]): Point {
 }
 
 export function ForgePage({ onNavigate }: ForgePageProps) {
-  const { user, setUser } = useAuth();
+  const { user, theme, setUser } = useAuth();
   const [status, setStatus] = useState<ForgeStatusDTO | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -90,7 +90,7 @@ export function ForgePage({ onNavigate }: ForgePageProps) {
     void loadStatus();
   }, [loadStatus]);
 
-  const bladeTheme = BLADE_COLORS[bladeColor];
+  const bladeTheme = theme.bladeColors?.[bladeColor] || BLADE_COLORS[bladeColor];
 
   const drawBoard = useCallback(() => {
     const canvas = canvasRef.current;
@@ -178,11 +178,11 @@ export function ForgePage({ onNavigate }: ForgePageProps) {
         setStatus(res.status);
         if (won && res.firstForge) {
           setForgeMessage(
-            `EPIC FORGE COMPLETE! Your ${BLADE_COLORS[bladeColor].name} Laser Sword is forged and equipped (+100 Bonus XP & +50 Credits)!`
+            `EPIC FORGE COMPLETE! Your ${bladeTheme.name} ${theme.terminology.signatureWeapon} is forged and equipped (+100 Bonus XP & +50 ${theme.terminology.currency})!`
           );
         } else if (won) {
           setForgeMessage(
-            `Laser Sword recalibrated to ${BLADE_COLORS[bladeColor].name}! Forge Score: ${finalScore}.`
+            `${theme.terminology.signatureWeapon} recalibrated to ${bladeTheme.name}! Forge Score: ${finalScore}.`
           );
         }
       } catch (err) {
@@ -319,10 +319,10 @@ export function ForgePage({ onNavigate }: ForgePageProps) {
         <div>
           <h1 className="flex items-center gap-2.5 text-2xl font-extrabold text-white">
             <Swords className="h-6 w-6 text-purple-400" />
-            Laser Sword Forge
+            {theme.terminology.forgeName}
           </h1>
           <p className="text-sm text-slate-400">
-            Reach Level {status.requiredLevel}, collect all 5 Laser Sword parts, and guide the Plasma Conduit Snake to collect {status.targetNodes} energy crystals!
+            Reach Level {status.requiredLevel}, collect all 5 {theme.terminology.forgePartLabel}, and play {theme.terminology.forgeGameTitle} to collect {status.targetNodes} {theme.terminology.forgeNodeName}!
           </p>
         </div>
 
@@ -370,7 +370,7 @@ export function ForgePage({ onNavigate }: ForgePageProps) {
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Requirement 2 · Laser Sword Parts
+              Requirement 2 · {theme.terminology.forgePartLabel}
             </span>
             {status.allPartsOwned ? (
               <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-300">
@@ -409,15 +409,17 @@ export function ForgePage({ onNavigate }: ForgePageProps) {
           </div>
           <h2 className="mt-4 text-xl font-bold text-white">Forge Chamber Sealed</h2>
           <p className="mt-2 max-w-md text-sm text-slate-400">
-            Complete missions to reach <strong>Level {status.requiredLevel}</strong> and collect all{' '}
-            <strong>5 Laser Sword parts</strong> in the Starport Exchange to unlock the Plasma Conduit Snake mini-game!
+            Complete {theme.terminology.missions.toLowerCase()} to reach{' '}
+            <strong>Level {status.requiredLevel}</strong> and collect all{' '}
+            <strong>5 {theme.terminology.forgePartLabel}</strong> in {theme.terminology.shopName}{' '}
+            to unlock {theme.terminology.forgeGameTitle}!
           </p>
           <div className="mt-5 flex gap-3">
             <button onClick={() => onNavigate('missions')} className="hud-btn-primary">
-              Back to Missions
+              Back to {theme.terminology.missions}
             </button>
             <button onClick={() => onNavigate('shop')} className="hud-btn-gold">
-              <ShoppingBag className="h-4 w-4" /> Shop Laser Sword Parts
+              <ShoppingBag className="h-4 w-4" /> Shop {theme.terminology.forgePartLabel}
             </button>
           </div>
         </div>
@@ -438,33 +440,36 @@ export function ForgePage({ onNavigate }: ForgePageProps) {
                 className="ring-2 ring-purple-400/50"
               />
               <div className="mt-2 text-xs font-semibold text-purple-300">
-                Forged Blade Preview
+                Forged {theme.terminology.signatureWeapon} Preview
               </div>
             </div>
 
             <div>
               <div className="mb-1.5 text-xs font-semibold uppercase text-slate-400">
-                Choose Plasma Crystal Color
+                Choose Energy Color
               </div>
               <div className="grid grid-cols-2 gap-1.5">
-                {(Object.keys(BLADE_COLORS) as BladeColorId[]).map((cid) => (
-                  <button
-                    key={cid}
-                    disabled={gameState === 'playing'}
-                    onClick={() => setBladeColor(cid)}
-                    className={`flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-bold transition ${
-                      bladeColor === cid
-                        ? 'bg-slate-700 text-white ring-2 ring-white'
-                        : 'bg-slate-800/70 text-slate-300 hover:bg-slate-800'
-                    }`}
-                  >
-                    <span
-                      className="h-3.5 w-3.5 rounded-full"
-                      style={{ backgroundColor: BLADE_COLORS[cid].glow }}
-                    />
-                    {BLADE_COLORS[cid].name}
-                  </button>
-                ))}
+                {(Object.keys(BLADE_COLORS) as BladeColorId[]).map((cid) => {
+                  const col = theme.bladeColors?.[cid] || BLADE_COLORS[cid];
+                  return (
+                    <button
+                      key={cid}
+                      disabled={gameState === 'playing'}
+                      onClick={() => setBladeColor(cid)}
+                      className={`flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-bold transition ${
+                        bladeColor === cid
+                          ? 'bg-slate-700 text-white ring-2 ring-white'
+                          : 'bg-slate-800/70 text-slate-300 hover:bg-slate-800'
+                      }`}
+                    >
+                      <span
+                        className="h-3.5 w-3.5 rounded-full"
+                        style={{ backgroundColor: col.glow }}
+                      />
+                      {col.name}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -504,7 +509,7 @@ export function ForgePage({ onNavigate }: ForgePageProps) {
                       : 'bg-slate-800 text-slate-300'
                   }`}
                 >
-                  Cadet Pace (Kid-Friendly)
+                  {theme.terminology.forgeSpeedSlow}
                 </button>
                 <button
                   disabled={gameState === 'playing'}
@@ -515,7 +520,7 @@ export function ForgePage({ onNavigate }: ForgePageProps) {
                       : 'bg-slate-800 text-slate-300'
                   }`}
                 >
-                  Hyperdrive Pace
+                  {theme.terminology.forgeSpeedFast}
                 </button>
               </div>
             </div>
@@ -577,10 +582,10 @@ export function ForgePage({ onNavigate }: ForgePageProps) {
                     <>
                       <Sparkles className="h-10 w-10 text-amber-400" />
                       <h3 className="mt-2 text-2xl font-extrabold text-white">
-                        Laser Sword Forged!
+                        {theme.terminology.signatureWeapon} Forged!
                       </h3>
                       <p className="mt-1 text-xs text-slate-300">
-                        Your custom blade is equipped on your avatar! Play again anytime to change crystal colors or beat your score.
+                        Your custom {theme.terminology.signatureWeapon.toLowerCase()} is equipped on your avatar! Play again anytime to change colors or beat your score.
                       </p>
                     </>
                   ) : gameState === 'crashed' ? (
@@ -589,17 +594,17 @@ export function ForgePage({ onNavigate }: ForgePageProps) {
                         Conduit Overloaded!
                       </h3>
                       <p className="mt-1 text-xs text-slate-300">
-                        Collected {score}/{status.targetNodes} crystals. Try again—you&apos;ve got this!
+                        Collected {score}/{status.targetNodes} {theme.terminology.forgeNodeName.toLowerCase()}. Try again—you&apos;ve got this!
                       </p>
                     </>
                   ) : (
                     <>
                       <Swords className="h-10 w-10 text-sky-400" />
                       <h3 className="mt-2 text-xl font-extrabold text-white">
-                        Plasma Conduit Snake
+                        {theme.terminology.forgeGameTitle}
                       </h3>
                       <p className="mt-1 text-xs text-slate-300">
-                        Collect {status.targetNodes} glowing plasma crystals without hitting the chamber walls or your own beam!
+                        Collect {status.targetNodes} glowing {theme.terminology.forgeNodeName.toLowerCase()} without hitting the chamber walls or your own trail!
                       </p>
                     </>
                   )}

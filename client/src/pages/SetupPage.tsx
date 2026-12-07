@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { Rocket, Sparkles } from 'lucide-react';
+import { Palette, Rocket, Sparkles } from 'lucide-react';
 import { apiFetch } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { AvatarSvg } from '../components/AvatarSvg';
 import { DEFAULT_AVATAR_CONFIG, type UserPublic } from '../../../shared/types';
 
 export function SetupPage() {
-  const { refreshStatus } = useAuth();
+  const { availableThemes, refreshStatus } = useAuth();
+  const [selectedThemeId, setSelectedThemeId] = useState('galactic-quest');
   const [householdName, setHouseholdName] = useState('Starfarer Base');
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
@@ -15,6 +16,8 @@ export function SetupPage() {
   const [skinColor, setSkinColor] = useState(DEFAULT_AVATAR_CONFIG.skinColor);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const selectedTheme = availableThemes.find((t) => t.id === selectedThemeId);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,6 +45,7 @@ export function SetupPage() {
           displayName,
           password,
           timezone: tz,
+          themeId: selectedThemeId,
           avatar: { hairStyle, skinColor },
         }),
       });
@@ -55,7 +59,7 @@ export function SetupPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
-      <div className="hud-card w-full max-w-2xl p-6 sm:p-8">
+      <div className="hud-card w-full max-w-3xl p-6 sm:p-8">
         <div className="flex flex-col items-center text-center">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-indigo-600 shadow-neon">
             <Rocket className="h-7 w-7 text-white" />
@@ -63,16 +67,59 @@ export function SetupPage() {
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-white">
             Welcome to GeekChores
           </h1>
-          <p className="mt-1.5 max-w-md text-sm text-slate-300">
-            Launch your family&apos;s galactic chore RPG! Create the Admin Commander account below—20 starter missions and real-life rewards will be pre-loaded automatically.
+          <p className="mt-1.5 max-w-lg text-sm text-slate-300">
+            Pick your starting RPG theme pack and create the Admin account below—20 starter chores and real-life rewards will be pre-loaded automatically. You can switch themes anytime!
           </p>
         </div>
+
+        {/* Starting Theme Selector */}
+        {availableThemes.length > 0 && (
+          <div className="mt-6">
+            <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-400">
+              <Palette className="h-4 w-4 text-sky-400" />
+              Choose Starting Theme Pack
+            </div>
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+              {availableThemes.map((t) => {
+                const active = selectedThemeId === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setSelectedThemeId(t.id)}
+                    className={`rounded-xl border p-3 text-left transition ${
+                      active
+                        ? 'border-white bg-slate-800/90 ring-2 ring-sky-400/60'
+                        : 'border-slate-700/80 bg-space-950/60 hover:border-slate-500'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className="h-3 w-3 rounded-full"
+                        style={{ backgroundColor: t.palette.accentPrimary }}
+                      />
+                      <span
+                        className="h-3 w-3 rounded-full"
+                        style={{ backgroundColor: t.palette.accentSecondary }}
+                      />
+                    </div>
+                    <div className="mt-2 text-sm font-bold text-white">{t.name}</div>
+                    <div className="mt-0.5 line-clamp-2 text-[11px] text-slate-400">
+                      {t.tagline}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         <form onSubmit={(e) => void handleSubmit(e)} className="mt-6 grid gap-6 md:grid-cols-5">
           {/* Live Avatar Preview */}
           <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-700/70 bg-space-950/60 p-4 md:col-span-2">
             <AvatarSvg
               avatar={{ ...DEFAULT_AVATAR_CONFIG, hairStyle, skinColor }}
+              themeStyle={selectedTheme?.avatarStyle || 'scifi'}
               size={148}
               className="ring-2 ring-sky-400/40"
             />
@@ -89,7 +136,7 @@ export function SetupPage() {
                         type="button"
                         onClick={() => setSkinColor(c)}
                         className={`h-6 w-6 rounded-full border-2 ${
-                          skinColor === c ? 'border-white scale-110' : 'border-transparent'
+                          skinColor === c ? 'scale-110 border-white' : 'border-transparent'
                         }`}
                         style={{ backgroundColor: c }}
                       />
@@ -139,7 +186,7 @@ export function SetupPage() {
 
             <div>
               <label className="mb-1 block text-xs font-semibold uppercase text-slate-400">
-                Admin Commander Name *
+                Admin Name *
               </label>
               <input
                 value={displayName}
@@ -190,7 +237,7 @@ export function SetupPage() {
               className="hud-btn-primary w-full py-3 text-base"
             >
               <Sparkles className="h-5 w-5" />
-              {submitting ? 'Launching Starbase...' : 'Launch GeekChores'}
+              {submitting ? 'Launching GeekChores...' : 'Launch GeekChores'}
             </button>
           </div>
         </form>

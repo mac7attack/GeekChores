@@ -33,17 +33,18 @@ ENV NODE_ENV=production
 ENV PORT=8080
 ENV DATA_DIR=/data
 
-# Copy production server deps & built artifacts
+# Copy production server deps, theme packs & built artifacts
 COPY package.json ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/client/dist ./client/dist
+COPY themes ./themes
 
 # Prune devDependencies for smaller runtime image
 RUN npm prune --omit=dev
 
-# Prepare persistent data directory owned by non-root user
-RUN mkdir -p /data/uploads && chown -R node:node /app /data
+# Prepare persistent data & custom drop-in theme directories owned by non-root user
+RUN mkdir -p /data/uploads /data/themes && chown -R node:node /app /data
 
 USER node
 

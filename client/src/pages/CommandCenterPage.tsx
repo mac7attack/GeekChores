@@ -25,7 +25,7 @@ import type {
 } from '../../../shared/types';
 
 export function CommandCenterPage() {
-  const { user, refreshStatus } = useAuth();
+  const { user, theme, refreshStatus } = useAuth();
   const [subTab, setSubTab] = useState<'chores' | 'crew' | 'rewards' | 'settings'>('chores');
   const [chores, setChores] = useState<ChoreDTO[]>([]);
   const [users, setUsers] = useState<UserPublic[]>([]);
@@ -58,6 +58,8 @@ export function CommandCenterPage() {
   // Settings form
   const [householdName, setHouseholdName] = useState('');
   const [timezone, setTimezone] = useState('');
+  const [updateStandardChores, setUpdateStandardChores] = useState(true);
+  const [switchingThemeId, setSwitchingThemeId] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -228,6 +230,29 @@ export function CommandCenterPage() {
     }
   };
 
+  const handleActivateTheme = async (themeIdToActivate: string, themeName: string) => {
+    setSwitchingThemeId(themeIdToActivate);
+    try {
+      const res = await apiFetch<{ updatedChoresCount?: number }>('/api/admin/settings', {
+        method: 'PUT',
+        body: JSON.stringify({
+          themeId: themeIdToActivate,
+          updateStandardChores,
+        }),
+      });
+      await Promise.all([loadAll(), refreshStatus()]);
+      showToast(
+        `Switched to "${themeName}"!${
+          res.updatedChoresCount ? ` Updated ${res.updatedChoresCount} standard chore titles.` : ''
+        }`
+      );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not switch theme.');
+    } finally {
+      setSwitchingThemeId(null);
+    }
+  };
+
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6">
       {toast && (
@@ -239,7 +264,7 @@ export function CommandCenterPage() {
       <div>
         <h1 className="flex items-center gap-2.5 text-2xl font-extrabold text-white">
           <Wrench className="h-6 w-6 text-sky-400" />
-          Command Bridge
+          {theme.terminology.commandCenter}
         </h1>
         <p className="text-sm text-slate-400">
           Manage missions, crew roster, real-life rewards, and household theme configuration.
@@ -610,39 +635,74 @@ export function CommandCenterPage() {
             </button>
           </form>
 
-          <div className="hud-card space-y-3 p-5">
-            <h2 className="flex items-center gap-2 text-base font-bold text-white">
-              <Palette className="h-5 w-5 text-purple-400" />
-              RPG Theme Engine (v2/v3 Ready)
-            </h2>
-            <p className="text-xs text-slate-400">
-              GeekChores is built with a modular theme registry so admins can switch themes in future releases without losing chore history or levels.
-            </p>
+          <div className="hud-card space-y-4 p-5">
+            <div>
+              <h2 className="flex items-center gap-2 text-base font-bold text-white">
+                <Palette className="h-5 w-5 text-purple-400" />
+                Drop-In Theme Packs ({settings.availableThemes.length} Installed)
+              </h2>
+              <p className="mt-1 text-xs text-slate-400">
+                Switch themes anytime—everyone keeps their XP, levels, {theme.terminology.currency.toLowerCase()}, and unlocked gear! Drop any new standardized JSON file into <code className="text-sky-300">themes/</code> (or <code className="text-sky-300">/data/themes/</code>) to add more themes automatically.
+              </p>
+            </div>
+
+            <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-700/80 bg-space-950/60 px-3 py-2 text-xs text-slate-200">
+              <input
+                type="checkbox"
+                checked={updateStandardChores}
+                onChange={(e) => setUpdateStandardChores(e.target.checked)}
+                className="h-4 w-4 accent-sky-500"
+              />
+              Also update the 20 standard chore titles to match the selected theme
+            </label>
+
             <div className="space-y-2.5">
-              {settings.availableThemes.map((t) => (
-                <div
-                  key={t.id}
-                  className={`flex items-center justify-between rounded-xl border p-3.5 ${
-                    t.id === settings.themeId
-                      ? 'border-sky-400/60 bg-sky-500/15'
-                      : 'border-slate-700/80 bg-space-950/60 opacity-75'
-                  }`}
-                >
-                  <div>
-                    <div className="font-bold text-white">{t.name}</div>
-                    <div className="text-xs text-slate-400">{t.tagline}</div>
+              {settings.availableThemes.map((t) => {
+                const isActive = t.id === settings.themeId;
+                return (
+                  <div
+                    key={t.id}
+                    className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 transition ${
+                      isActive
+                        ? 'border-sky-400/70 bg-sky-500/15'
+                        : 'border-slate-700/80 bg-space-950/60 hover:border-slate-500'
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className="h-3.5 w-3.5 rounded-full ring-1 ring-white/40"
+                          style={{ backgroundColor: t.palette.accentPrimary }}
+                        />
+                        <span
+                          className="h-3.5 w-3.5 rounded-full ring-1 ring-white/40"
+                          style={{ backgroundColor: t.palette.accentSecondary }}
+                        />
+                        <span className="font-bold text-white">{t.name}</span>
+                        <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-300">
+                          {t.source === 'custom' ? 'Custom Drop-In' : t.avatarStyle}
+                        </span>
+                      </div>
+                      <div className="mt-1 text-xs text-slate-400">{t.tagline}</div>
+                    </div>
+
+                    {isActive ? (
+                      <span className="rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300">
+                        Active
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={switchingThemeId === t.id}
+                        onClick={() => void handleActivateTheme(t.id, t.name)}
+                        className="hud-btn-primary px-3.5 py-1.5 text-xs"
+                      >
+                        {switchingThemeId === t.id ? 'Activating...' : 'Activate'}
+                      </button>
+                    )}
                   </div>
-                  {t.available ? (
-                    <span className="rounded-full bg-emerald-500/20 px-2.5 py-1 text-[11px] font-bold text-emerald-300">
-                      Active
-                    </span>
-                  ) : (
-                    <span className="rounded-full bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-400">
-                      Planned {t.plannedVersion}
-                    </span>
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
