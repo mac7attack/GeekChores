@@ -1,6 +1,21 @@
 # GeekChores
 
-A self-hosted, sci-fi RPG household chore tracker and rewards web app built for families, tablets, and phones. Complete missions, earn XP and Galactic Credits, customize layered SVG avatars with hats, tunics, pants, and starships, redeem real-life family rewards, and unlock the **Laser Sword Forge** Snake mini-game at Level 5!
+A self-hosted RPG household chore tracker and rewards web app built for families, tablets, and phones. Complete missions, earn XP and themed currency, customize layered SVG avatars with gear and companions, redeem real-life family rewards, unlock the Level 5 **Forge** Snake mini-game, and switch between drop-in geeky theme packs anytime!
+
+## What's New
+
+### v1.1 — Standardized Drop-In Theme Packs
+- **New `themes/` Folder & JSON Schema**: Themes are now self-contained standardized JSON packs ([themes/theme.schema.json](themes/theme.schema.json), [themes/README.md](themes/README.md)) automatically discovered from `themes/`—or hot-dropped into `/data/themes/` at runtime with zero rebuild or restart!
+- **3 Brand-New Theme Packs** (4 included total):
+  - **Galactic Starfarer** (`galactic-quest.json`): Credits, Starships, and the Laser Sword Forge.
+  - **Super Hero Academy** (`hero-academy.json`): Hero Tokens, Hero Masks/Capes, Hero Vehicles, and the Power Blade Forge.
+  - **Realm of Dragons & Wizards** (`dragons-wizards.json`): Gold Coins, Wizard Hats & Knight Helms, Mythical Mounts (Dragon, Phoenix, Griffin), and the Enchanted Dragon Staff Forge.
+  - **Robot Workshop** (`robot-workshop.json`): Power Bolts, Sensor Domes & Engineer Goggles, Companion Bots (Hover Drone, Quad-Bot, Mecha), and the Hyper-Core Ion Blade Forge.
+- **Instant Admin Theme Switcher**: Choose your starting theme in the first-run Setup Wizard or switch themes live in **Command → Base & Themes**, with an option to automatically re-theme the 20 standard chore titles while keeping all XP, levels, balances, custom chores, and unlocked gear intact.
+- **Theme-Aware SVG Avatars & Dynamic Palette**: Switching themes updates CSS colors, UI terminology, rank titles, gear catalogs, layered SVG outfits/companions, and Level 5 forged weapons instantly.
+
+### v1.0 — Initial Release
+- Household roster (Admin, Adults, Kids), Family Avatar Picker kiosk with optional kid PINs, 20 pre-populated standard chores, single/multi/rotating/family chores, tablet camera photo validation, approval queue, real-life rewards shop, layered SVG Avatar Hangar, and Level 5 Snake Forge mini-game.
 
 ## Features
 
