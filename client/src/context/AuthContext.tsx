@@ -1,13 +1,15 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { apiFetch } from '../api';
-import type { UserPublic } from '../../../shared/types';
-import { getTheme, type ThemeDefinition } from '../../../shared/themes';
+import type { ThemePack, ThemeSummaryDTO, UserPublic } from '../../../shared/types';
+import { GALACTIC_QUEST_FALLBACK } from '../../../shared/themes';
 
 interface AuthStatusResponse {
   initialized: boolean;
   householdName: string;
   themeId: string;
   timezone: string;
+  theme: ThemePack;
+  availableThemes: ThemeSummaryDTO[];
   user: UserPublic | null;
 }
 
@@ -16,7 +18,8 @@ interface AuthContextValue {
   initialized: boolean;
   householdName: string;
   themeId: string;
-  theme: ThemeDefinition;
+  theme: ThemePack;
+  availableThemes: ThemeSummaryDTO[];
   user: UserPublic | null;
   pendingCount: number;
   refreshStatus: () => Promise<void>;
@@ -27,13 +30,31 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function applyThemeCssVariables(pack: ThemePack) {
+  const root = document.documentElement;
+  root.style.setProperty('--theme-bg-primary', pack.palette.bgPrimary);
+  root.style.setProperty('--theme-bg-card', pack.palette.bgCard);
+  root.style.setProperty('--theme-accent-primary', pack.palette.accentPrimary);
+  root.style.setProperty('--theme-accent-secondary', pack.palette.accentSecondary);
+  root.style.setProperty('--theme-accent-gold', pack.palette.accentGold);
+  root.style.setProperty('--theme-glow-1', pack.palette.glow1);
+  root.style.setProperty('--theme-glow-2', pack.palette.glow2);
+  document.title = `${pack.terminology.appTitle} — ${pack.terminology.subtitle}`;
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [initialized, setInitialized] = useState(true);
   const [householdName, setHouseholdName] = useState('Starfarer Base');
   const [themeId, setThemeId] = useState('galactic-quest');
+  const [theme, setTheme] = useState<ThemePack>(GALACTIC_QUEST_FALLBACK);
+  const [availableThemes, setAvailableThemes] = useState<ThemeSummaryDTO[]>([]);
   const [user, setUser] = useState<UserPublic | null>(null);
   const [pendingCount, setPendingCount] = useState(0);
+
+  useEffect(() => {
+    applyThemeCssVariables(theme);
+  }, [theme]);
 
   const refreshPendingCount = useCallback(async () => {
     try {
@@ -54,6 +75,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setInitialized(data.initialized);
       setHouseholdName(data.householdName);
       setThemeId(data.themeId);
+      if (data.theme) setTheme(data.theme);
+      if (Array.isArray(data.availableThemes)) setAvailableThemes(data.availableThemes);
       setUser(data.user);
       if (data.user && (data.user.role === 'admin' || data.user.role === 'adult')) {
         void refreshPendingCount();
@@ -84,7 +107,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         initialized,
         householdName,
         themeId,
-        theme: getTheme(themeId),
+        theme,
+        availableThemes,
         user,
         pendingCount,
         refreshStatus,

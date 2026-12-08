@@ -175,17 +175,82 @@ export interface ForgeStatusDTO {
   targetNodes: number;
 }
 
+export type AvatarThemeStyle = 'scifi' | 'hero' | 'fantasy' | 'robot';
+
+export interface ThemeBladeColor {
+  name: string;
+  core: string;
+  glow: string;
+  tailwind: string;
+}
+
+export interface ThemePack {
+  id: string;
+  name: string;
+  tagline: string;
+  avatarStyle: AvatarThemeStyle;
+  badgeIcon: 'sparkles' | 'shield' | 'flame' | 'cpu';
+  palette: {
+    bgPrimary: string;
+    bgCard: string;
+    accentPrimary: string;
+    accentSecondary: string;
+    accentGold: string;
+    glow1: string;
+    glow2: string;
+  };
+  terminology: {
+    appTitle: string;
+    subtitle: string;
+    defaultBaseName: string;
+    currency: string;
+    currencyShort: string;
+    xp: string;
+    missions: string;
+    missionSingular: string;
+    familyMission: string;
+    rotatingMission: string;
+    forgeName: string;
+    signatureWeapon: string;
+    forgeGameTitle: string;
+    forgeNodeName: string;
+    forgePartLabel: string;
+    forgeSpeedSlow: string;
+    forgeSpeedFast: string;
+    shopName: string;
+    outfitterName: string;
+    commandCenter: string;
+    approvalQueue: string;
+    crewLabel: string;
+    memberSingular: string;
+    companionLabel: string;
+    companionSingular: string;
+    hatLabel: string;
+    shirtLabel: string;
+    pantsLabel: string;
+  };
+  ranks: string[];
+  bladeColors?: Partial<Record<BladeColorId, ThemeBladeColor>>;
+  gearCatalog: GearItemDTO[];
+  standardChoreTitles?: Record<string, string>;
+}
+
+export interface ThemeSummaryDTO {
+  id: string;
+  name: string;
+  tagline: string;
+  avatarStyle: AvatarThemeStyle;
+  badgeIcon: ThemePack['badgeIcon'];
+  palette: ThemePack['palette'];
+  available: boolean;
+  source: 'builtin' | 'custom';
+}
+
 export interface HouseholdSettingsDTO {
   householdName: string;
   themeId: string;
   timezone: string;
-  availableThemes: {
-    id: string;
-    name: string;
-    tagline: string;
-    available: boolean;
-    plannedVersion?: string;
-  }[];
+  availableThemes: ThemeSummaryDTO[];
 }
 
 export const FORGE_REQUIRED_LEVEL = 5;

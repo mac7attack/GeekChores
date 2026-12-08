@@ -492,6 +492,28 @@ export function seedInitialContent(adminUserId: number): void {
   tx();
 }
 
+export function applyThemeToStandardChores(
+  choreTitleMap?: Record<string, string>
+): number {
+  if (!choreTitleMap) return 0;
+  const rows = db
+    .prepare('SELECT id, subtitle FROM chores WHERE is_standard = 1')
+    .all() as { id: number; subtitle: string }[];
+  const update = db.prepare('UPDATE chores SET title = ? WHERE id = ?');
+  let updated = 0;
+  const tx = db.transaction(() => {
+    for (const row of rows) {
+      const nextTitle = choreTitleMap[row.subtitle];
+      if (nextTitle) {
+        update.run(nextTitle, row.id);
+        updated++;
+      }
+    }
+  });
+  tx();
+  return updated;
+}
+
 export function grantStarterGear(userId: number): void {
   const stmt = db.prepare(
     'INSERT OR IGNORE INTO user_gear (user_id, gear_id) VALUES (?, ?)'

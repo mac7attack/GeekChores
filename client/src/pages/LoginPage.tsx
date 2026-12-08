@@ -60,7 +60,9 @@ export function LoginPage() {
           <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-white">
             {theme.terminology.appTitle}
           </h1>
-          <p className="mt-1 text-base text-sky-300">{householdName} · Choose Your Explorer</p>
+          <p className="mt-1 text-base text-sky-300">
+            {householdName} · Choose Your {theme.terminology.memberSingular}
+          </p>
         </div>
 
         {loading ? (

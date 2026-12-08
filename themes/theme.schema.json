@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GeekChores Theme Pack",
+  "description": "Standardized drop-in theme pack schema for GeekChores. Place any valid *.json file in the themes/ folder (or /data/themes/ in Docker) and GeekChores will automatically discover it.",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "tagline",
+    "avatarStyle",
+    "badgeIcon",
+    "palette",
+    "terminology",
+    "ranks",
+    "gearCatalog"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "Unique kebab-case identifier for this theme pack"
+    },
+    "name": { "type": "string", "minLength": 2 },
+    "tagline": { "type": "string", "minLength": 4 },
+    "avatarStyle": {
+      "type": "string",
+      "enum": ["scifi", "hero", "fantasy", "robot"],
+      "description": "Visual SVG rendering style used by the Avatar Hangar"
+    },
+    "badgeIcon": {
+      "type": "string",
+      "enum": ["sparkles", "shield", "flame", "cpu"]
+    },
+    "palette": {
+      "type": "object",
+      "required": ["bgPrimary", "bgCard", "accentPrimary", "accentSecondary", "accentGold", "glow1", "glow2"],
+      "properties": {
+        "bgPrimary": { "type": "string" },
+        "bgCard": { "type": "string" },
+        "accentPrimary": { "type": "string" },
+        "accentSecondary": { "type": "string" },
+        "accentGold": { "type": "string" },
+        "glow1": { "type": "string" },
+        "glow2": { "type": "string" }
+      }
+    },
+    "terminology": {
+      "type": "object",
+      "required": [
+        "appTitle",
+        "subtitle",
+        "defaultBaseName",
+        "currency",
+        "currencyShort",
+        "xp",
+        "missions",
+        "missionSingular",
+        "familyMission",
+        "rotatingMission",
+        "forgeName",
+        "signatureWeapon",
+        "forgeGameTitle",
+        "forgeNodeName",
+        "forgePartLabel",
+        "forgeSpeedSlow",
+        "forgeSpeedFast",
+        "shopName",
+        "outfitterName",
+        "commandCenter",
+        "approvalQueue",
+        "crewLabel",
+        "memberSingular",
+        "companionLabel",
+        "companionSingular",
+        "hatLabel",
+        "shirtLabel",
+        "pantsLabel"
+      ],
+      "additionalProperties": { "type": "string" }
+    },
+    "ranks": {
+      "type": "array",
+      "minItems": 5,
+      "items": { "type": "string" }
+    },
+    "gearCatalog": {
+      "type": "array",
+      "minItems": 7,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "description", "category", "price", "minLevel", "visualKey", "rarity"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "category": { "type": "string", "enum": ["hat", "shirt", "pants", "ship", "sword_part"] },
+          "price": { "type": "integer", "minimum": 0 },
+          "minLevel": { "type": "integer", "minimum": 1 },
+          "visualKey": { "type": "string" },
+          "rarity": { "type": "string", "enum": ["common", "rare", "epic", "legendary"] }
+        }
+      }
+    },
+    "standardChoreTitles": {
+      "type": "object",
+      "additionalProperties": { "type": "string" },
+      "description": "Optional map of real-world chore subtitle -> themed mission title for the 20 standard chores"
+    }
+  }
+}

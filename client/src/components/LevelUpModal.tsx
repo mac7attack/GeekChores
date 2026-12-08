@@ -1,4 +1,5 @@
 import { Sparkles, Swords, Trophy } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 interface LevelUpModalProps {
   newLevel: number;
@@ -13,6 +14,7 @@ export function LevelUpModal({
   onClose,
   onGoToForge,
 }: LevelUpModalProps) {
+  const { theme } = useAuth();
   const unlockedForge = newLevel >= 5;
 
   return (
@@ -32,10 +34,10 @@ export function LevelUpModal({
           <div className="mt-4 rounded-xl border border-purple-400/40 bg-purple-500/15 p-3.5 text-sm text-purple-100">
             <div className="flex items-center justify-center gap-2 font-bold text-purple-200">
               <Swords className="h-4 w-4" />
-              Laser Sword Forge Clearance Unlocked!
+              {theme.terminology.forgeName} Unlocked!
             </div>
             <p className="mt-1 text-xs text-purple-200/90">
-              Collect all 5 Laser Sword parts from the Shop and conquer the Snake Forge mini-game to build your custom blade!
+              Collect all 5 {theme.terminology.forgePartLabel} from {theme.terminology.shopName} and conquer the Snake mini-game to craft your {theme.terminology.signatureWeapon}!
             </p>
           </div>
         )}
@@ -44,7 +46,7 @@ export function LevelUpModal({
           {unlockedForge && onGoToForge && (
             <button onClick={onGoToForge} className="hud-btn-gold">
               <Swords className="h-4 w-4" />
-              Visit Laser Forge
+              Visit {theme.terminology.forgeName}
             </button>
           )}
           <button onClick={onClose} className="hud-btn-primary">

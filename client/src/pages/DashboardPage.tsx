@@ -29,7 +29,7 @@ interface DashboardPageProps {
 }
 
 export function DashboardPage({ onNavigate }: DashboardPageProps) {
-  const { user, setUser, refreshPendingCount } = useAuth();
+  const { user, theme, setUser, refreshPendingCount } = useAuth();
   const [chores, setChores] = useState<ChoreDTO[]>([]);
   const [crew, setCrew] = useState<UserPublic[]>([]);
   const [activity, setActivity] = useState<ActivityEventDTO[]>([]);
@@ -92,7 +92,9 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
       } else if (chore.assignmentType === 'family' && !res.familyCompleted) {
         showToast(`Great teamwork! Waiting for the rest of the squad to finish "${chore.title}".`);
       } else {
-        showToast(`Mission complete! +${chore.xpReward} XP & +${chore.creditReward} Credits!`);
+        showToast(
+          `${theme.terminology.missionSingular} complete! +${chore.xpReward} XP & +${chore.creditReward} ${theme.terminology.currency}!`
+        );
       }
 
       if (res.grant?.leveledUp) {
@@ -166,7 +168,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
               </span>
               {user.avatar.laserSwordForged && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/20 px-2.5 py-1 text-xs font-bold text-purple-200 ring-1 ring-purple-400/40">
-                  <Swords className="h-3.5 w-3.5" /> Blade Forged
+                  <Swords className="h-3.5 w-3.5" /> {theme.terminology.signatureWeapon} Forged
                 </span>
               )}
             </div>
@@ -197,7 +199,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                 className="hud-btn-gold px-3.5 py-2 text-xs"
               >
                 <Coins className="h-4 w-4" />
-                Spend {user.credits} Credits
+                Spend {user.credits} {theme.terminology.currency}
               </button>
               <button
                 onClick={() => onNavigate('forge')}
@@ -205,8 +207,8 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
               >
                 <Swords className="h-4 w-4" />
                 {user.avatar.laserSwordForged
-                  ? 'Laser Sword Forge (Replay Snake)'
-                  : `Laser Sword Forge (${user.level >= 5 ? 'Level Ready!' : `Unlocks Lvl 5`})`}
+                  ? `${theme.terminology.forgeName} (Replay Snake)`
+                  : `${theme.terminology.forgeName} (${user.level >= 5 ? 'Level Ready!' : 'Unlocks Lvl 5'})`}
               </button>
             </div>
           </div>
@@ -218,12 +220,12 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
         {/* Missions Column */}
         <div className="space-y-4 lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xl font-bold text-white">Active Missions</h2>
+            <h2 className="text-xl font-bold text-white">Active {theme.terminology.missions}</h2>
             <div className="flex gap-1.5 rounded-xl bg-space-900/90 p-1 ring-1 ring-slate-800">
               {(
                 [
-                  ['mine', `My Missions (${myMissions.length})`],
-                  ['family', `Squad (${familyMissions.length})`],
+                  ['mine', `My ${theme.terminology.missions} (${myMissions.length})`],
+                  ['family', `${theme.terminology.familyMission} (${familyMissions.length})`],
                   ['all', `All (${chores.length})`],
                 ] as const
               ).map(([key, label]) => (
@@ -284,7 +286,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                             +{chore.xpReward} XP
                           </span>
                           <span className="rounded-lg bg-amber-400/15 px-2 py-0.5 text-[11px] font-bold text-amber-300">
-                            +{chore.creditReward} Cr
+                            +{chore.creditReward} {theme.terminology.currencyShort}
                           </span>
                         </div>
                       </div>
@@ -446,7 +448,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
           <div className="hud-card p-5">
             <h3 className="flex items-center gap-2 text-base font-bold text-white">
               <Trophy className="h-4 w-4 text-amber-400" />
-              Crew Leaderboard
+              {theme.terminology.crewLabel} Leaderboard
             </h3>
             <div className="mt-3 space-y-2.5">
               {leaderboard.map((member, idx) => (
@@ -471,7 +473,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                     </div>
                   </div>
                   <div className="text-right text-xs font-bold text-amber-300">
-                    {member.credits} Cr
+                    {member.credits} {theme.terminology.currencyShort}
                   </div>
                 </div>
               ))}
