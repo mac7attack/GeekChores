@@ -4,6 +4,7 @@ import path from 'node:path';
 import { Router } from 'express';
 import multer from 'multer';
 import { db, logActivity, UPLOADS_DIR } from '../db.js';
+import { deletePhotos, photosFor } from '../photos.js';
 import { getUserById, requireAuth, requireRole, type AuthedRequest } from '../auth.js';
 import {
   buildChoreDTO,
@@ -282,7 +283,9 @@ choresRouter.put('/:id', requireRole('admin', 'adult'), (req: AuthedRequest, res
 
 choresRouter.delete('/:id', requireRole('admin', 'adult'), (req: AuthedRequest, res) => {
   const id = Number(req.params.id);
+  const photos = photosFor('chore_id', id);
   const info = db.prepare('DELETE FROM chores WHERE id = ?').run(id);
+  deletePhotos(photos);
   if (info.changes === 0) {
     res.status(404).json({ error: 'Chore not found.' });
     return;

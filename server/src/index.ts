@@ -3,6 +3,7 @@ import path from 'node:path';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
+import multer from 'multer';
 import { initDatabase } from './db.js';
 import { authRouter } from './routes/auth.js';
 import { usersRouter } from './routes/users.js';
@@ -20,7 +21,16 @@ app.set('trust proxy', 1);
 
 app.use(
   helmet({
-    contentSecurityPolicy: false,
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        imgSrc: ["'self'", 'data:', 'blob:'],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        frameAncestors: ["'none'"],
+        // Also used over plain http at http://localhost.
+        upgradeInsecureRequests: null,
+      },
+    },
     crossOriginEmbedderPolicy: false,
   })
 );
@@ -54,16 +64,21 @@ if (fs.existsSync(clientDist)) {
   });
 }
 
-// Error handler (including multer file-size/type errors)
+// Error handler. Only messages meant for people leave the server.
 app.use(
   (
-    err: Error,
+    err: Error & { status?: number; expose?: boolean },
     _req: express.Request,
     res: express.Response,
     _next: express.NextFunction
   ) => {
     console.error('[GeekChores Error]', err.message);
-    res.status(400).json({ error: err.message || 'Unexpected server error.' });
+    if (err instanceof multer.MulterError || err.message.startsWith('Only JPEG')) {
+      res.status(400).json({ error: (err as multer.MulterError).code === 'LIMIT_FILE_SIZE' ? 'That photo is too large (8 MB at most).' : err.message });
+      return;
+    }
+    const status = err.expose && err.status ? err.status : 500;
+    res.status(status).json({ error: status === 500 ? 'Something went wrong on the server.' : 'That request could not be read.' });
   }
 );
 

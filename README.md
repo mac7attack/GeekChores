@@ -4,6 +4,14 @@ A self-hosted RPG household chore tracker and rewards web app built for families
 
 ## What's New
 
+### v1.1.1 — Security fixes
+- Repeated wrong passwords or PINs now make that account wait, starting at 30 seconds and doubling up to an hour.
+- Changing a password, PIN or role, or deactivating someone, signs out their devices.
+- New passwords need at least 8 characters. Existing passwords keep working.
+- Deleting a real-life reward refunds redemptions that were still waiting.
+- Chore photos are deleted together with their chore or crew member.
+- Added a content security policy, pinned dependencies and server tests (`npm test`).
+
 ### v1.1 — Standardized Drop-In Theme Packs
 - **New `themes/` Folder & JSON Schema**: Themes are now self-contained standardized JSON packs ([themes/theme.schema.json](themes/theme.schema.json), [themes/README.md](themes/README.md)) automatically discovered from `themes/`—or hot-dropped into `/data/themes/` at runtime with zero rebuild or restart!
 - **3 Brand-New Theme Packs** (4 included total):

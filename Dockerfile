@@ -9,12 +9,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Install root/server dependencies
-COPY package.json ./
-RUN npm install
+COPY package.json package-lock.json ./
+RUN npm ci
 
 # Install client dependencies
-COPY client/package.json ./client/
-RUN npm --prefix client install
+COPY client/package.json client/package-lock.json ./client/
+RUN npm --prefix client ci
 
 # Copy source code and build both server and client
 COPY tsconfig.server.json ./
@@ -34,7 +34,7 @@ ENV PORT=8080
 ENV DATA_DIR=/data
 
 # Copy production server deps, theme packs & built artifacts
-COPY package.json ./
+COPY package.json package-lock.json ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/client/dist ./client/dist

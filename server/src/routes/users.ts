@@ -1,8 +1,12 @@
 import { Router } from 'express';
 import { db, grantStarterGear, logActivity, parseAvatar } from '../db.js';
+import { clearFailures } from '../loginThrottle.js';
+import { deletePhotos, photosFor } from '../photos.js';
 import {
+  destroyUserSessions,
   getUserById,
   hashSecret,
+  MIN_PASSWORD_LENGTH,
   requireAuth,
   requireRole,
   toUserPublic,
@@ -56,8 +60,8 @@ usersRouter.post('/', requireRole('admin'), (req: AuthedRequest, res) => {
     return;
   }
 
-  if ((role === 'admin' || role === 'adult') && (!password || password.length < 4)) {
-    res.status(400).json({ error: 'Adults and admins require a password (min 4 chars).' });
+  if ((role === 'admin' || role === 'adult') && (!password || password.length < MIN_PASSWORD_LENGTH)) {
+    res.status(400).json({ error: `Adults and admins require a password (at least ${MIN_PASSWORD_LENGTH} characters).` });
     return;
   }
 
@@ -164,8 +168,8 @@ usersRouter.put('/:id', requireRole('admin'), (req: AuthedRequest, res) => {
 
   let nextPasswordHash = existing.password_hash;
   if (password && password.length > 0) {
-    if (password.length < 4) {
-      res.status(400).json({ error: 'Password must be at least 4 characters.' });
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      res.status(400).json({ error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters.` });
       return;
     }
     nextPasswordHash = hashSecret(password);
@@ -199,6 +203,12 @@ usersRouter.put('/:id', requireRole('admin'), (req: AuthedRequest, res) => {
     id
   );
 
+  // A new password, PIN or role, or a deactivation, signs out that person's devices.
+  if (password || pin || nextRole !== existing.role || nextActive === 0) {
+    destroyUserSessions(id, id === req.user!.id ? req.sessionToken : '');
+    clearFailures(`user:${id}`);
+  }
+
   res.json({ user: getUserById(id) });
 });
 
@@ -227,7 +237,9 @@ usersRouter.delete('/:id', requireRole('admin'), (req: AuthedRequest, res) => {
     }
   }
 
+  const photos = photosFor('user_id', id);
   db.prepare('DELETE FROM users WHERE id = ?').run(id);
+  deletePhotos(photos);
   res.json({ ok: true });
 });
 

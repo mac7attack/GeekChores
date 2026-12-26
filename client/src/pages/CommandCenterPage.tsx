@@ -457,7 +457,7 @@ export function CommandCenterPage() {
                     type="password"
                     value={newUserPassword}
                     onChange={(e) => setNewUserPassword(e.target.value)}
-                    placeholder="At least 4 characters"
+                    placeholder="At least 8 characters"
                     className="hud-input"
                     required
                   />

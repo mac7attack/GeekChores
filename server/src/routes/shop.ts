@@ -266,7 +266,16 @@ shopRouter.put('/rewards/:id', requireRole('admin', 'adult'), (req: AuthedReques
 
 shopRouter.delete('/rewards/:id', requireRole('admin', 'adult'), (req: AuthedRequest, res) => {
   const id = Number(req.params.id);
-  const info = db.prepare('DELETE FROM real_rewards WHERE id = ?').run(id);
+  // Deleting a reward also deletes its redemptions, so refund the ones still waiting.
+  const info = db.transaction(() => {
+    db.prepare(
+      `UPDATE users SET credits = credits + (
+         SELECT COALESCE(SUM(cost), 0) FROM reward_redemptions
+         WHERE reward_id = ? AND user_id = users.id AND status = 'pending')
+       WHERE id IN (SELECT user_id FROM reward_redemptions WHERE reward_id = ? AND status = 'pending')`
+    ).run(id, id);
+    return db.prepare('DELETE FROM real_rewards WHERE id = ?').run(id);
+  })();
   if (info.changes === 0) {
     res.status(404).json({ error: 'Reward not found.' });
     return;

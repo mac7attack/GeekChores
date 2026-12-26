@@ -5,6 +5,7 @@ import { calculateLevelFromXp, type UserPublic, type UserRole } from '../../shar
 import { getRankForThemeLevel } from './themeLoader.js';
 
 export const SESSION_COOKIE_NAME = 'geekchores_session';
+export const MIN_PASSWORD_LENGTH = 8;
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 14; // 14 days
 
 export function hashSecret(plain: string): string {
@@ -37,6 +38,11 @@ export function createSession(userId: number): string {
 
 export function destroySession(token: string): void {
   db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
+}
+
+/** Signs a user out everywhere, except in the session given. */
+export function destroyUserSessions(userId: number, exceptToken = ''): void {
+  db.prepare('DELETE FROM sessions WHERE user_id = ? AND token != ?').run(userId, exceptToken);
 }
 
 export function setSessionCookie(req: Request, res: Response, token: string): void {

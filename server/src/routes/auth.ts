@@ -21,11 +21,13 @@ import {
   destroySession,
   getUserById,
   hashSecret,
+  MIN_PASSWORD_LENGTH,
   requireAuth,
   setSessionCookie,
   verifySecret,
   type AuthedRequest,
 } from '../auth.js';
+import { clearFailures, recordFailure, secondsUntilAllowed } from '../loginThrottle.js';
 import {
   calculateLevelFromXp,
   DEFAULT_AVATAR_CONFIG,
@@ -99,8 +101,8 @@ authRouter.post('/setup', (req, res) => {
     res.status(400).json({ error: 'Admin display name must be at least 2 characters.' });
     return;
   }
-  if (!password || password.length < 4) {
-    res.status(400).json({ error: 'Admin password must be at least 4 characters.' });
+  if (!password || password.length < MIN_PASSWORD_LENGTH) {
+    res.status(400).json({ error: `Admin password must be at least ${MIN_PASSWORD_LENGTH} characters.` });
     return;
   }
 
@@ -230,26 +232,39 @@ authRouter.post('/login', (req, res) => {
       .get(username.trim()) as typeof row;
   }
 
+  const ipKey = `ip:${req.ip}`;
+  const userKey = `user:${row?.id ?? 'unknown'}`;
+  const wait = secondsUntilAllowed([ipKey, userKey]);
+  if (wait > 0) {
+    res.setHeader('Retry-After', String(wait));
+    res.status(429).json({ error: `Too many tries. Wait ${wait < 90 ? `${wait} seconds` : `${Math.ceil(wait / 60)} minutes`} and try again.` });
+    return;
+  }
+
   if (!row || row.active !== 1) {
+    recordFailure([ipKey]);
     res.status(401).json({ error: 'Explorer not found or inactive.' });
     return;
   }
 
   if (row.role === 'admin' || row.role === 'adult') {
-    if (!password || !verifySecret(password, row.password_hash)) {
+    if (typeof password !== 'string' || !verifySecret(password, row.password_hash)) {
+      recordFailure([ipKey, userKey]);
       res.status(401).json({ error: 'Incorrect password.' });
       return;
     }
   } else {
     // Kid login: optional 4-digit PIN
     if (row.pin_hash) {
-      if (!pin || !verifySecret(pin, row.pin_hash)) {
+      if (typeof pin !== 'string' || !verifySecret(pin, row.pin_hash)) {
+        recordFailure([ipKey, userKey]);
         res.status(401).json({ error: 'Incorrect 4-digit PIN.' });
         return;
       }
     }
   }
 
+  clearFailures(userKey);
   const token = createSession(row.id);
   setSessionCookie(req, res, token);
   res.json({ user: getUserById(row.id) });

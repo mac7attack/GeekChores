@@ -26,8 +26,8 @@ export function SetupPage() {
       setError('Please enter an Admin display name.');
       return;
     }
-    if (password.length < 4) {
-      setError('Password must be at least 4 characters.');
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters.');
       return;
     }
     if (password !== confirmPassword) {
@@ -205,7 +205,7 @@ export function SetupPage() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 4 characters"
+                placeholder="At least 8 characters"
                 className="hud-input"
                 required
               />
