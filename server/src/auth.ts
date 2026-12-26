@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
 import { db, getSetting, parseAvatar } from './db.js';
 import { calculateLevelFromXp, type UserPublic, type UserRole } from '../../shared/types.js';
+import { getStreak } from './streaks.js';
 import { getRankForThemeLevel } from './themeLoader.js';
 
 export const SESSION_COOKIE_NAME = 'geekchores_session';
@@ -74,6 +75,7 @@ interface DbUserRow {
   credits: number;
   avatar_json: string;
   snake_high_score: number;
+  best_streak: number;
   active: number;
   created_at: string;
 }
@@ -99,6 +101,7 @@ export function toUserPublic(row: DbUserRow): UserPublic {
     credits: row.credits,
     avatar: parseAvatar(row.avatar_json),
     snakeHighScore: row.snake_high_score,
+    streak: getStreak(row.id, row.best_streak),
     ownedGearIds: gearRows.map((g) => g.gear_id),
     active: row.active === 1,
     createdAt: row.created_at,

@@ -130,7 +130,62 @@ export function initDatabase(): void {
       message TEXT NOT NULL,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
+
+    CREATE TABLE IF NOT EXISTS payouts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      cents INTEGER NOT NULL,
+      paid_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      paid_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    -- completion_id has no foreign key on purpose: this record outlives the chore.
+    CREATE TABLE IF NOT EXISTS earnings (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      completion_id INTEGER NOT NULL UNIQUE,
+      chore_title TEXT NOT NULL,
+      day TEXT NOT NULL,
+      xp INTEGER NOT NULL DEFAULT 0,
+      credits INTEGER NOT NULL DEFAULT 0,
+      cents INTEGER NOT NULL DEFAULT 0,
+      payout_id INTEGER REFERENCES payouts(id) ON DELETE SET NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_earnings_user_day ON earnings(user_id, day);
+
+    CREATE TABLE IF NOT EXISTS streak_awards (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      days INTEGER NOT NULL,
+      earned_on TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS quests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      target INTEGER NOT NULL,
+      starts_on TEXT NOT NULL,
+      ends_on TEXT NOT NULL,
+      xp_reward INTEGER NOT NULL DEFAULT 0,
+      credit_reward INTEGER NOT NULL DEFAULT 0,
+      prize TEXT NOT NULL DEFAULT '',
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      completed_at TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS arcade_plays (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      game TEXT NOT NULL,
+      day TEXT NOT NULL,
+      score INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS idx_arcade_user_day ON arcade_plays(user_id, day);
   `);
+
+  // Columns added in v1.2.
+  addColumn('chores', 'allowance_cents', 'INTEGER NOT NULL DEFAULT 0');
+  addColumn('users', 'best_streak', 'INTEGER NOT NULL DEFAULT 0');
 
   // Seed default settings if absent
   const upsertSetting = db.prepare(
@@ -140,6 +195,11 @@ export function initDatabase(): void {
   upsertSetting.run('theme_id', 'galactic-quest');
   upsertSetting.run('timezone', process.env.TZ || 'America/New_York');
   upsertSetting.run('seeded_defaults', '0');
+}
+
+function addColumn(table: string, name: string, type: string): void {
+  const columns = db.pragma(`table_info(${table})`) as { name: string }[];
+  if (!columns.some((c) => c.name === name)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${type}`);
 }
 
 export interface StandardChoreSeed {

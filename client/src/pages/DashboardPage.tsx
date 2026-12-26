@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Clock,
   Coins,
+  Flame,
   RefreshCw,
   ShieldAlert,
   Sparkles,
@@ -16,11 +17,15 @@ import { apiFetch } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { AvatarSvg } from '../components/AvatarSvg';
 import { PhotoUploadModal } from '../components/PhotoUploadModal';
+import { QuestCard } from '../components/QuestCard';
+import { StreakPanel } from '../components/StreakPanel';
+import { money } from '../format';
 import { LevelUpModal } from '../components/LevelUpModal';
 import type { NavTab } from '../components/Navbar';
 import type {
   ActivityEventDTO,
   ChoreDTO,
+  QuestDTO,
   UserPublic,
 } from '../../../shared/types';
 
@@ -33,6 +38,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
   const [chores, setChores] = useState<ChoreDTO[]>([]);
   const [crew, setCrew] = useState<UserPublic[]>([]);
   const [activity, setActivity] = useState<ActivityEventDTO[]>([]);
+  const [quests, setQuests] = useState<QuestDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyChoreId, setBusyChoreId] = useState<number | null>(null);
   const [modalChore, setModalChore] = useState<ChoreDTO | null>(null);
@@ -47,14 +53,16 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
 
   const loadData = useCallback(async () => {
     try {
-      const [choresRes, usersRes, actRes] = await Promise.all([
+      const [choresRes, usersRes, actRes, questsRes] = await Promise.all([
         apiFetch<{ chores: ChoreDTO[] }>('/api/chores'),
         apiFetch<{ users: UserPublic[] }>('/api/users'),
         apiFetch<{ activity: ActivityEventDTO[] }>('/api/admin/activity'),
+        apiFetch<{ quests: QuestDTO[] }>('/api/quests'),
       ]);
       setChores(choresRes.chores);
       setCrew(usersRes.users);
       setActivity(actRes.activity);
+      setQuests(questsRes.quests.filter((q) => q.status === 'active'));
     } finally {
       setLoading(false);
     }
@@ -80,6 +88,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
         user: UserPublic;
         grant: { leveledUp: boolean; newLevel: number; newRankTitle: string } | null;
         familyCompleted: boolean;
+        bonuses: string[];
       }>(`/api/chores/${chore.id}/complete`, {
         method: 'POST',
         body: formData,
@@ -96,6 +105,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
           `${theme.terminology.missionSingular} complete! +${chore.xpReward} XP & +${chore.creditReward} ${theme.terminology.currency}!`
         );
       }
+      if (res.bonuses.length > 0) showToast(res.bonuses.join(' '));
 
       if (res.grant?.leveledUp) {
         setLevelUp({ level: res.grant.newLevel, rank: res.grant.newRankTitle });
@@ -192,6 +202,8 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
               </div>
             </div>
 
+            <StreakPanel streak={user.streak} />
+
             {/* Quick CTA pills */}
             <div className="mt-4 flex flex-wrap justify-center gap-2.5 sm:justify-start">
               <button
@@ -214,6 +226,14 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
           </div>
         </div>
       </section>
+
+      {quests.length > 0 && (
+        <section className={`grid gap-4 ${quests.length > 1 ? 'md:grid-cols-2' : ''}`} aria-label="Family quests">
+          {quests.map((q) => (
+            <QuestCard key={q.id} quest={q} crew={crew} />
+          ))}
+        </section>
+      )}
 
       {/* Main Grid */}
       <div className="grid gap-6 lg:grid-cols-3">
@@ -288,6 +308,11 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                           <span className="rounded-lg bg-amber-400/15 px-2 py-0.5 text-[11px] font-bold text-amber-300">
                             +{chore.creditReward} {theme.terminology.currencyShort}
                           </span>
+                          {chore.allowanceCents > 0 && (
+                            <span className="rounded-lg bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-300">
+                              {money(chore.allowanceCents)}
+                            </span>
+                          )}
                         </div>
                       </div>
 
@@ -474,6 +499,11 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                   </div>
                   <div className="text-right text-xs font-bold text-amber-300">
                     {member.credits} {theme.terminology.currencyShort}
+                    {member.streak.current > 1 && (
+                      <div className="flex items-center justify-end gap-0.5 text-orange-300">
+                        <Flame className="h-3 w-3" aria-hidden /> {member.streak.current} days
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}

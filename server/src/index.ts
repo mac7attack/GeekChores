@@ -10,9 +10,14 @@ import { usersRouter } from './routes/users.js';
 import { choresRouter } from './routes/chores.js';
 import { shopRouter } from './routes/shop.js';
 import { forgeRouter } from './routes/forge.js';
+import { backfillEarnings } from './progress.js';
+import { questsRouter } from './routes/quests.js';
+import { allowanceRouter } from './routes/allowance.js';
+import { arcadeRouter } from './routes/arcade.js';
 import { adminRouter, themesRouter, uploadsRouter } from './routes/admin.js';
 
 initDatabase();
+backfillEarnings();
 
 const app = express();
 const PORT = Number(process.env.PORT) || 8080;
@@ -47,6 +52,9 @@ app.use('/api/users', usersRouter);
 app.use('/api/chores', choresRouter);
 app.use('/api/shop', shopRouter);
 app.use('/api/forge', forgeRouter);
+app.use('/api/quests', questsRouter);
+app.use('/api/allowance', allowanceRouter);
+app.use('/api/arcade', arcadeRouter);
 app.use('/api/themes', themesRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api/uploads', uploadsRouter);

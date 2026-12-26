@@ -4,6 +4,14 @@ A self-hosted RPG household chore tracker and rewards web app built for families
 
 ## What's New
 
+### v1.2 — Streaks, family quests, allowance and arcade
+- **Streaks**: Finish at least one chore a day to build a streak. One missed day each week (Monday to Sunday) is a rest day and doesn't end it. Bonus credits at 3, 7, 14, 30, 60 and 100 days.
+- **Family quests**: Parents set a shared goal, such as 20 chores in 7 days. Every finished chore counts, and everyone gets the reward. Add a real-life prize if you like.
+- **Allowance**: Give any chore a dollar amount. Each kid who finishes it is owed that much, after approval if the chore needs it. Parents pay in real life, then mark it paid, with undo. The app never moves money. Kids see only their own amounts.
+- **Arcade**: Memory Match, Gem Catch and Code Breaker. Each chore finished today earns 2 plays.
+- Streaks, quests and money owed stay correct when a chore is deleted.
+- Upgrading keeps all data and adds the new tables on first start. Back up the `geekchores_data` volume first.
+
 ### v1.1.1 — Security fixes
 - Repeated wrong passwords or PINs now make that account wait, starting at 30 seconds and doubling up to an hour.
 - Changing a password, PIN or role, or deactivating someone, signs out their devices.
@@ -39,6 +47,7 @@ A self-hosted RPG household chore tracker and rewards web app built for families
 - **RPG Progression & Layered SVG Avatar Hangar**: Earn XP to level up through Galactic Ranks and spend Credits on Hats/Helmets, Shirts/Tunics, Pants/Boots, Starships, and Laser Sword Parts—all rendered live on your SVG character.
 - **Real-Life Rewards Shop**: Redeem Credits for family perks (e.g., *30 Minutes Later Bedtime*, *Family Game Night Pick*, *Choose Dinner Menu*) with a parent fulfillment queue.
 - **Level 5 Laser Sword Forge (Snake Mini-Game)**: Reach **Level 5** and collect all **5 Laser Sword parts** to unlock the **Plasma Conduit Snake** mini-game (keyboard, touch-swipe, and on-screen D-pad). Win to forge and equip your glowing custom Laser Sword!
+- **Streaks, Family Quests, Allowance and Arcade**: See v1.2 above.
 - **Drop-In Theme Packs (`themes/`)**: Includes 4 ready-to-use themes (**Galactic Starfarer**, **Super Hero Academy**, **Realm of Dragons & Wizards**, and **Robot Workshop**) with instant admin theme switching, theme-aware SVG avatars/companions/weapons, and automatic discovery of any new standardized `*.json` theme pack dropped into `themes/` (or `/data/themes/` at runtime!). See [themes/README.md](themes/README.md) to author your own.
 
 ## Quick Start (Docker Compose)

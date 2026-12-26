@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '../api';
 import { useAuth } from '../context/AuthContext';
+import { money } from '../format';
 import { AvatarSvg } from '../components/AvatarSvg';
 import { ChoreFormModal, type ChoreFormPayload } from '../components/ChoreFormModal';
 import type {
@@ -351,6 +352,7 @@ export function CommandCenterPage() {
                       <span className="text-sky-300">+{chore.xpReward} XP</span>
                       <span className="mx-1 text-slate-600">·</span>
                       <span className="text-amber-300">+{chore.creditReward} Cr</span>
+                      {chore.allowanceCents > 0 && <span className="text-emerald-300">{money(chore.allowanceCents)}</span>}
                     </div>
                   </div>
 

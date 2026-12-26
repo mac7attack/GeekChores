@@ -15,6 +15,7 @@ export interface ChoreFormPayload {
   icon: string;
   xpReward: number;
   creditReward: number;
+  allowanceCents: number;
   assignmentType: AssignmentType;
   recurrence: RecurrenceType;
   approvalMode: ApprovalMode;
@@ -62,6 +63,7 @@ export function ChoreFormModal({
   const [icon, setIcon] = useState(initialChore?.icon || 'sparkles');
   const [xpReward, setXpReward] = useState(initialChore?.xpReward ?? 30);
   const [creditReward, setCreditReward] = useState(initialChore?.creditReward ?? 25);
+  const [allowance, setAllowance] = useState(((initialChore?.allowanceCents ?? 0) / 100).toFixed(2));
   const [assignmentType, setAssignmentType] = useState<AssignmentType>(
     initialChore?.assignmentType || 'single'
   );
@@ -119,6 +121,7 @@ export function ChoreFormModal({
         icon,
         xpReward: Number(xpReward) || 0,
         creditReward: Number(creditReward) || 0,
+        allowanceCents: Math.round((Number(allowance) || 0) * 100),
         assignmentType,
         recurrence,
         approvalMode,
@@ -227,6 +230,25 @@ export function ChoreFormModal({
                 ))}
               </select>
             </div>
+          </div>
+
+          <div>
+            <label htmlFor="chore-allowance" className="mb-1 block text-xs font-semibold uppercase text-slate-400">
+              Allowance ($)
+            </label>
+            <input
+              id="chore-allowance"
+              type="number"
+              min={0}
+              max={100}
+              step={0.01}
+              value={allowance}
+              onChange={(e) => setAllowance(e.target.value)}
+              className="hud-input sm:max-w-[10rem]"
+            />
+            <p className="mt-1 text-xs text-slate-400">
+              Each kid who finishes earns this much. Leave it at 0 for no money. Changes apply to later completions.
+            </p>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">

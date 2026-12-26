@@ -45,7 +45,7 @@ test('setup cannot be run twice', async () => {
 });
 
 test('every private route needs a sign-in', async () => {
-  for (const p of ['/users', '/chores', '/chores/completions', '/shop', '/forge/status', '/admin/settings', '/admin/activity', '/uploads/x.jpg', '/auth/me']) {
+  for (const p of ['/users', '/chores', '/chores/completions', '/shop', '/forge/status', '/admin/settings', '/admin/activity', '/quests', '/allowance', '/arcade', '/uploads/x.jpg', '/auth/me']) {
     assert.equal((await call('GET', p)).status, 401, p);
   }
 });
@@ -53,7 +53,8 @@ test('every private route needs a sign-in', async () => {
 test('kids cannot use parent routes', async () => {
   for (const [m, p] of [['POST', '/users'], ['PUT', `/users/${kidId}`], ['DELETE', '/users/1'], ['POST', `/users/${kidId}/bonus`], ['POST', '/chores'],
     ['PUT', '/chores/1'], ['DELETE', '/chores/1'], ['POST', '/chores/completions/1/review'], ['POST', '/shop/rewards'], ['PUT', '/shop/rewards/1'],
-    ['DELETE', '/shop/rewards/1'], ['POST', '/shop/redemptions/1/status'], ['PUT', '/admin/settings']]) {
+    ['DELETE', '/shop/rewards/1'], ['POST', '/shop/redemptions/1/status'], ['PUT', '/admin/settings'],
+    ['POST', '/quests'], ['DELETE', '/quests/1'], ['POST', `/allowance/${kidId}/pay`], ['DELETE', '/allowance/payouts/1'], ['DELETE', '/allowance/entries/1']]) {
     assert.equal((await call(m, p, { cookie: kid, body: {} })).status, 403, `${m} ${p}`);
   }
 });
@@ -116,4 +117,108 @@ test('errors do not reveal internals, and pages carry a content policy', async (
   const wrongType = await call('POST', '/users', { cookie: admin, body: { displayName: 12345, role: 'kid' } });
   assert.equal(wrongType.json.error, 'Something went wrong on the server.');
   assert.match(bad.headers.get('content-security-policy'), /default-src 'self'/);
+});
+
+const makeChore = async (body) => (await call('POST', '/chores', { cookie: admin, body: { approvalMode: 'none', assignedUserIds: [kidId], ...body } })).json.chore.id;
+const newKid = async (displayName, pin) => {
+  const id = (await call('POST', '/users', { cookie: admin, body: { displayName, role: 'kid', pin } })).json.user.id;
+  return { id, cookie: (await login({ userId: id, pin }, '10.9.0.1')).cookie };
+};
+const allowance = async (cookie, id) => (await call('GET', '/allowance', { cookie })).json.allowance.find((a) => a.userId === id);
+
+test('allowance: owed after approval, paid once, undone, and kept when the chore is deleted', async () => {
+  const chore = await makeChore({ title: 'Paid chore', approvalMode: 'approval', allowanceCents: 150 });
+  await call('POST', `/chores/${chore}/complete`, { cookie: kid });
+  assert.equal((await allowance(kid, kidId)).owedCents, 0, 'nothing owed before approval');
+  const waiting = (await call('GET', '/chores/completions', { cookie: admin })).json.completions.find((c) => c.choreId === chore);
+  await call('POST', `/chores/completions/${waiting.id}/review`, { cookie: admin, body: { decision: 'approve' } });
+  assert.equal((await allowance(kid, kidId)).owedCents, 150);
+
+  await call('DELETE', `/chores/${chore}`, { cookie: admin });
+  assert.equal((await allowance(admin, kidId)).owedCents, 150, 'still owed without the chore');
+
+  assert.equal((await call('POST', `/allowance/${kidId}/pay`, { cookie: admin, body: { cents: 100 } })).status, 409, 'an outdated total is refused');
+  assert.equal((await call('POST', `/allowance/${kidId}/pay`, { cookie: admin, body: { cents: 150 } })).status, 200);
+  assert.equal((await call('POST', `/allowance/${kidId}/pay`, { cookie: admin, body: { cents: 150 } })).status, 409, 'not paid twice');
+  const paid = await allowance(kid, kidId);
+  assert.deepEqual([paid.owedCents, paid.payouts[0].cents, paid.payouts[0].paidBy], [0, 150, 'Parent']);
+
+  await call('DELETE', `/allowance/payouts/${paid.payouts[0].id}`, { cookie: admin });
+  const undone = await allowance(admin, kidId);
+  assert.deepEqual([undone.owedCents, undone.payouts.length], [150, 0]);
+  await call('DELETE', `/allowance/entries/${undone.entries[0].id}`, { cookie: admin });
+  assert.equal((await allowance(admin, kidId)).owedCents, 0);
+});
+
+test('allowance: kids see only their own, amounts stay out of the shared log, and adults earn none', async () => {
+  const other = await newKid('Second', '2468');
+  const chore = await makeChore({ title: 'Everyone chore', assignmentType: 'family', allowanceCents: 75, assignedUserIds: [1, kidId, other.id] });
+  await call('POST', `/chores/${chore}/complete`, { cookie: kid });
+  await call('POST', `/chores/${chore}/complete`, { cookie: other.cookie });
+  assert.equal((await allowance(kid, kidId)).owedCents, 0, 'a family chore pays when everyone is done');
+  await call('POST', `/chores/${chore}/complete`, { cookie: admin });
+  assert.equal((await allowance(kid, kidId)).owedCents, 75);
+  assert.equal((await allowance(admin, other.id)).owedCents, 75);
+  assert.equal(await allowance(admin, 1), undefined);
+  assert.deepEqual((await call('GET', '/allowance', { cookie: kid })).json.allowance.map((a) => a.userId), [kidId]);
+  const log = (await call('GET', '/admin/activity', { cookie: kid })).json.activity.map((a) => a.message).join();
+  assert.doesNotMatch(log, /\$|allowance/i);
+});
+
+test('allowance amounts are kept within limits', async () => {
+  const id = await makeChore({ title: 'Limits', allowanceCents: 999999 });
+  const read = async () => (await call('GET', '/chores', { cookie: admin })).json.chores.find((c) => c.id === id).allowanceCents;
+  assert.equal(await read(), 10000);
+  await call('PUT', `/chores/${id}`, { cookie: admin, body: { allowanceCents: -5 } });
+  assert.equal(await read(), 0);
+  await call('PUT', `/chores/${id}`, { cookie: admin, body: { allowanceCents: 50 } });
+  await call('PUT', `/chores/${id}`, { cookie: admin, body: { title: 'Renamed' } });
+  assert.equal(await read(), 50, 'other edits leave it alone');
+});
+
+test('a family quest counts everyone and pays once', async () => {
+  const start = (await call('GET', '/quests', { cookie: kid })).json.quests.length;
+  const made = await call('POST', '/quests', { cookie: admin, body: { title: 'Team week', target: 500, days: 7, xpReward: 10, creditReward: 5, prize: 'Pizza' } });
+  assert.equal(made.status, 201);
+  const already = made.json.quests[0].progress;
+  assert.equal(made.json.quests.length, start + 1);
+  await call('DELETE', `/quests/${made.json.quests[0].id}`, { cookie: admin });
+
+  const quest = (await call('POST', '/quests', { cookie: admin, body: { title: 'Two more', target: already + 2, days: 1, xpReward: 10, creditReward: 5 } })).json.quests[0];
+  const [a, b, c] = [await makeChore({ title: 'Quest one', creditReward: 0 }), await makeChore({ title: 'Quest two', creditReward: 0 }), await makeChore({ title: 'Quest three', creditReward: 0 })];
+  const credits = async () => (await call('GET', '/auth/me', { cookie: admin })).json.user.credits;
+  const before = await credits();
+  assert.deepEqual((await call('POST', `/chores/${a}/complete`, { cookie: kid })).json.bonuses, []);
+  assert.match((await call('POST', `/chores/${b}/complete`, { cookie: kid })).json.bonuses[0], /Two more/);
+  await call('POST', `/chores/${c}/complete`, { cookie: kid });
+  assert.equal(await credits(), before + 5, 'people who did not finish the last chore are paid too, once');
+  const after = (await call('GET', '/quests', { cookie: kid })).json.quests.find((q) => q.id === quest.id);
+  assert.equal(after.status, 'complete');
+  assert.ok(after.contributions.some((p) => p.userId === kidId && p.count >= 2));
+});
+
+test('arcade plays come from chores, and scores are checked', async () => {
+  const player = await newKid('Player', '1357');
+  const start = (game = 'memory') => call('POST', '/arcade/start', { cookie: player.cookie, body: { game } });
+  assert.equal((await start()).status, 403);
+  const chore = await makeChore({ title: 'Earn plays', approvalMode: 'approval', assignedUserIds: [player.id] });
+  await call('POST', `/chores/${chore}/complete`, { cookie: player.cookie });
+  assert.equal((await start('constructor')).status, 400);
+  const play = await start();
+  assert.deepEqual([play.status, play.json.playsLeft], [201, 1]);
+  assert.equal((await call('POST', '/arcade/finish', { cookie: kid, body: { playId: play.json.playId, score: 5 } })).status, 404, 'not someone else\'s game');
+  const end = await call('POST', '/arcade/finish', { cookie: player.cookie, body: { playId: play.json.playId, score: 1e9 } });
+  assert.deepEqual([end.json.score, end.json.personalBest], [1000, true]);
+  assert.equal((await call('POST', '/arcade/finish', { cookie: player.cookie, body: { playId: play.json.playId, score: 7 } })).status, 404, 'a game ends once');
+  await start();
+  assert.equal((await start()).status, 403);
+});
+
+test('a finished chore starts a streak', async () => {
+  const p = await newKid('Streaker', '8642');
+  const streak = async () => (await call('GET', '/auth/me', { cookie: p.cookie })).json.user.streak;
+  assert.deepEqual(await streak(), { current: 0, best: 0, doneToday: false, restDayLeft: true, next: { days: 3, credits: 10 } });
+  await call('POST', `/chores/${await makeChore({ title: 'Streak chore', assignedUserIds: [p.id] })}/complete`, { cookie: p.cookie });
+  const now = await streak();
+  assert.deepEqual([now.current, now.best, now.doneToday], [1, 1, true]);
 });

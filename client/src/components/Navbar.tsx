@@ -2,7 +2,9 @@ import {
   CheckSquare,
   Coins,
   Cpu,
+  Flag,
   Flame,
+  Gamepad2,
   LogOut,
   Shield,
   ShieldCheck,
@@ -10,12 +12,13 @@ import {
   Sparkles,
   Swords,
   UserCircle2,
+  Wallet,
   Wrench,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { AvatarSvg } from './AvatarSvg';
 
-export type NavTab = 'missions' | 'approvals' | 'shop' | 'avatar' | 'forge' | 'command';
+export type NavTab = 'missions' | 'quests' | 'allowance' | 'arcade' | 'approvals' | 'shop' | 'avatar' | 'forge' | 'command';
 
 interface NavbarProps {
   activeTab: NavTab;
@@ -51,6 +54,9 @@ export function Navbar({ activeTab, onSelectTab }: NavbarProps) {
           },
         ]
       : []),
+    { id: 'quests', label: 'Quests', icon: <Flag className="h-4 w-4" /> },
+    { id: 'arcade', label: 'Arcade', icon: <Gamepad2 className="h-4 w-4" /> },
+    { id: 'allowance', label: 'Allowance', icon: <Wallet className="h-4 w-4" /> },
     { id: 'shop', label: 'Shop', icon: <ShoppingBag className="h-4 w-4" /> },
     { id: 'avatar', label: 'Avatar', icon: <UserCircle2 className="h-4 w-4" /> },
     {
