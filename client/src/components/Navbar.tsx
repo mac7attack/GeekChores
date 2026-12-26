@@ -134,7 +134,7 @@ export function Navbar({ activeTab, onSelectTab }: NavbarProps) {
       </div>
 
       {/* Nav Tabs (Tablet-friendly horizontal bar) */}
-      <nav className="mx-auto flex max-w-6xl gap-1.5 overflow-x-auto px-4 pb-2.5">
+      <nav className="slim-scroll mx-auto flex max-w-6xl gap-1.5 overflow-x-auto px-4 pb-2.5">
         {tabs.map((tab) => {
           const active = activeTab === tab.id;
           return (

@@ -254,6 +254,7 @@ export interface HouseholdSettingsDTO {
   themeId: string;
   timezone: string;
   availableThemes: ThemeSummaryDTO[];
+  familyCodeSet: boolean;
 }
 
 export interface StreakDTO {

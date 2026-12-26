@@ -53,7 +53,7 @@ test('every private route needs a sign-in', async () => {
 test('kids cannot use parent routes', async () => {
   for (const [m, p] of [['POST', '/users'], ['PUT', `/users/${kidId}`], ['DELETE', '/users/1'], ['POST', `/users/${kidId}/bonus`], ['POST', '/chores'],
     ['PUT', '/chores/1'], ['DELETE', '/chores/1'], ['POST', '/chores/completions/1/review'], ['POST', '/shop/rewards'], ['PUT', '/shop/rewards/1'],
-    ['DELETE', '/shop/rewards/1'], ['POST', '/shop/redemptions/1/status'], ['PUT', '/admin/settings'],
+    ['DELETE', '/shop/rewards/1'], ['POST', '/shop/redemptions/1/status'], ['PUT', '/admin/settings'], ['PUT', '/admin/family-code'],
     ['POST', '/quests'], ['DELETE', '/quests/1'], ['POST', `/allowance/${kidId}/pay`], ['DELETE', '/allowance/payouts/1'], ['DELETE', '/allowance/entries/1']]) {
     assert.equal((await call(m, p, { cookie: kid, body: {} })).status, 403, `${m} ${p}`);
   }
@@ -221,4 +221,53 @@ test('a finished chore starts a streak', async () => {
   await call('POST', `/chores/${await makeChore({ title: 'Streak chore', assignedUserIds: [p.id] })}/complete`, { cookie: p.cookie });
   const now = await streak();
   assert.deepEqual([now.current, now.best, now.doneToday], [1, 1, true]);
+});
+
+// Last, because setting the code signs everyone else out.
+test('the family code hides names until a device has entered it', async () => {
+  const setCode = (code, cookie) => call('PUT', '/admin/family-code', { cookie, body: { code } });
+  const pair = (res) => res.headers.getSetCookie().map((c) => c.split(';')[0]).find((c) => c.startsWith('geekchores_device='));
+  const status = async (cookie) => (await call('GET', '/auth/status', { cookie })).json;
+  const open = await newKid('No Pin', undefined);
+  assert.equal((await call('GET', '/auth/roster')).status, 200, 'open while no code is set');
+  assert.equal((await status()).needsFamilyCode, false);
+  for (const bad of ['abc', ' a b c ', 'x'.repeat(65), 5, undefined]) assert.equal((await setCode(bad, admin)).status, 400);
+
+  const saved = await setCode('Purple Otter 7', admin);
+  assert.equal(saved.status, 200);
+  assert.ok(pair(saved), "the parent's own browser is trusted");
+  assert.match(saved.headers.get('set-cookie'), /HttpOnly/);
+  assert.equal((await call('GET', '/auth/me', { cookie: admin })).status, 200);
+  assert.equal((await call('GET', '/auth/me', { cookie: kid })).status, 401, 'others are signed out');
+
+  const stranger = await status();
+  assert.equal(stranger.needsFamilyCode, true);
+  assert.equal(stranger.householdName, '');
+  assert.equal((await call('GET', '/auth/roster')).status, 401);
+  assert.equal((await call('GET', '/auth/roster', { cookie: 'geekchores_device=made-up' })).status, 401);
+  const refused = await Promise.all([
+    login({ userId: open.id }, '10.5.0.1'), login({ username: 'nopin' }, '10.5.0.2'),
+    login({ userId: 1, password: PASSWORD }, '10.5.0.3'), login({ username: 'nobody', password: 'x' }, '10.5.0.4'),
+    login({ username: 'parent', password: 'x' }, '10.5.0.5'),
+  ]);
+  for (const r of refused) assert.deepEqual([r.status, r.json.error], [401, 'That username or password is not right.']);
+
+  const enter = (code, ip) => call('POST', '/auth/family-code', { body: { code }, ip });
+  assert.equal((await enter('wrong code', '10.6.0.1')).status, 401);
+  const tablet = pair(await enter(' purple otter7', '10.6.0.1'));
+  assert.equal((await call('GET', '/auth/roster', { cookie: tablet })).status, 200);
+  assert.equal((await status(tablet)).needsFamilyCode, false);
+  assert.equal((await call('POST', '/auth/login', { cookie: tablet, body: { userId: open.id } })).status, 200, 'a kid just taps');
+
+  const parent = await login({ username: 'parent', password: PASSWORD }, '10.6.0.2');
+  assert.equal(parent.status, 200, 'a parent who forgot the code can get in');
+  assert.equal((await call('GET', '/auth/roster', { cookie: pair(parent) })).status, 200);
+
+  for (let i = 0; i < 5; i++) assert.equal((await enter(`guess ${i}`, `10.7.0.${i}`)).status, 401);
+  assert.equal((await enter('purple otter 7', '10.7.0.99')).status, 429, 'guessing is slowed down');
+
+  await setCode('Another code 9', admin);
+  assert.equal((await call('GET', '/auth/roster', { cookie: tablet })).status, 401, 'a new code locks old devices');
+  assert.equal((await setCode(null, admin)).status, 200);
+  assert.equal((await call('GET', '/auth/roster')).status, 200);
 });

@@ -26,6 +26,10 @@ export async function apiFetch<T>(
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    // Signed out elsewhere, for example because a parent changed the family code.
+    if (res.status === 401 && url !== '/api/auth/login' && url !== '/api/auth/family-code') {
+      window.dispatchEvent(new Event('geekchores:signed-out'));
+    }
     throw new ApiError(data?.error || `Request failed (${res.status})`, res.status);
   }
   return data as T;

@@ -11,6 +11,14 @@ import {
 } from '../db.js';
 import { requireAuth, requireRole, type AuthedRequest } from '../auth.js';
 import {
+  changeFamilyCode,
+  familyCodeIsSet,
+  MAX_FAMILY_CODE_LENGTH,
+  MIN_FAMILY_CODE_LENGTH,
+  normalizeFamilyCode,
+  trustDevice,
+} from '../familyCode.js';
+import {
   getThemePack,
   listThemeSummaries,
   loadAllThemes,
@@ -40,7 +48,22 @@ adminRouter.get('/settings', (_req, res) => {
     themeId: activeTheme.id,
     timezone: getSetting('timezone', process.env.TZ || 'America/New_York'),
     availableThemes: listThemeSummaries(),
+    familyCodeSet: familyCodeIsSet(),
   });
+});
+
+adminRouter.put('/family-code', requireRole('admin'), (req: AuthedRequest, res) => {
+  const { code } = req.body as { code?: unknown };
+  if (code !== null) {
+    const length = typeof code === 'string' ? normalizeFamilyCode(code).length : 0;
+    if (length < MIN_FAMILY_CODE_LENGTH || length > MAX_FAMILY_CODE_LENGTH) {
+      res.status(400).json({ error: `The family code needs ${MIN_FAMILY_CODE_LENGTH} to ${MAX_FAMILY_CODE_LENGTH} letters or numbers.` });
+      return;
+    }
+  }
+  changeFamilyCode(code as string | null, req.sessionToken!);
+  if (code !== null) trustDevice(req, res);
+  res.json({ familyCodeSet: familyCodeIsSet() });
 });
 
 adminRouter.put('/settings', requireRole('admin'), (req: AuthedRequest, res) => {
@@ -94,6 +117,7 @@ adminRouter.put('/settings', requireRole('admin'), (req: AuthedRequest, res) => 
     themeId: finalTheme.id,
     timezone: getSetting('timezone', process.env.TZ || 'America/New_York'),
     availableThemes: listThemeSummaries(),
+    familyCodeSet: familyCodeIsSet(),
     activeTheme: finalTheme,
     updatedChoresCount,
   });
