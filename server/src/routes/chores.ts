@@ -9,14 +9,16 @@ import { getUserById, requireAuth, requireRole, type AuthedRequest } from '../au
 import {
   buildChoreDTO,
   buildCompletionDTO,
-  finalizeApprovedCompletion,
   getChoreAssignedUserIds,
   getCurrentCycleKey,
   getCurrentRotationUserId,
   getLatestCompletion,
   type DbChoreRow,
 } from '../gameLogic.js';
-import type { ApprovalMode, AssignmentType, RecurrenceType } from '../../../shared/types.js';
+import { finishCompletion } from '../progress.js';
+import { MAX_ALLOWANCE_CENTS, type ApprovalMode, type AssignmentType, type RecurrenceType } from '../../../shared/types.js';
+
+const cleanCents = (v: unknown) => Math.max(0, Math.min(MAX_ALLOWANCE_CENTS, Math.round(Number(v) || 0)));
 
 export const choresRouter = Router();
 choresRouter.use(requireAuth);
@@ -79,6 +81,7 @@ choresRouter.post('/', requireRole('admin', 'adult'), (req: AuthedRequest, res) 
     icon = 'sparkles',
     xpReward = 25,
     creditReward = 20,
+    allowanceCents = 0,
     assignmentType = 'single',
     recurrence = 'daily',
     approvalMode = 'none',
@@ -91,6 +94,7 @@ choresRouter.post('/', requireRole('admin', 'adult'), (req: AuthedRequest, res) 
     icon?: string;
     xpReward?: number;
     creditReward?: number;
+    allowanceCents?: number;
     assignmentType?: AssignmentType;
     recurrence?: RecurrenceType;
     approvalMode?: ApprovalMode;
@@ -132,10 +136,10 @@ choresRouter.post('/', requireRole('admin', 'adult'), (req: AuthedRequest, res) 
     const result = db
       .prepare(
         `INSERT INTO chores (
-          title, subtitle, description, icon, xp_reward, credit_reward,
+          title, subtitle, description, icon, xp_reward, credit_reward, allowance_cents,
           assignment_type, recurrence, approval_mode, all_household,
           rotation_index, is_standard, active, archived, created_by
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 1, 0, ?)`
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 1, 0, ?)`
       )
       .run(
         title.trim(),
@@ -144,6 +148,7 @@ choresRouter.post('/', requireRole('admin', 'adult'), (req: AuthedRequest, res) 
         icon.trim() || 'sparkles',
         xp,
         credits,
+        cleanCents(allowanceCents),
         assignmentType,
         recurrence,
         approvalMode,
@@ -188,6 +193,7 @@ choresRouter.put('/:id', requireRole('admin', 'adult'), (req: AuthedRequest, res
     icon,
     xpReward,
     creditReward,
+    allowanceCents,
     assignmentType,
     recurrence,
     approvalMode,
@@ -203,6 +209,7 @@ choresRouter.put('/:id', requireRole('admin', 'adult'), (req: AuthedRequest, res
     icon?: string;
     xpReward?: number;
     creditReward?: number;
+    allowanceCents?: number;
     assignmentType?: AssignmentType;
     recurrence?: RecurrenceType;
     approvalMode?: ApprovalMode;
@@ -236,7 +243,7 @@ choresRouter.put('/:id', requireRole('admin', 'adult'), (req: AuthedRequest, res
     db.prepare(
       `UPDATE chores
        SET title = ?, subtitle = ?, description = ?, icon = ?,
-           xp_reward = ?, credit_reward = ?,
+           xp_reward = ?, credit_reward = ?, allowance_cents = ?,
            assignment_type = ?, recurrence = ?, approval_mode = ?,
            all_household = ?, active = ?, archived = ?,
            rotation_index = ?
@@ -252,6 +259,7 @@ choresRouter.put('/:id', requireRole('admin', 'adult'), (req: AuthedRequest, res
       creditReward !== undefined
         ? Math.max(0, Math.min(2000, Math.round(Number(creditReward) || 0)))
         : existing.credit_reward,
+      allowanceCents !== undefined ? cleanCents(allowanceCents) : existing.allowance_cents,
       nextAssignment,
       nextRecurrence,
       nextApproval,
@@ -383,7 +391,7 @@ choresRouter.post(
       const completionId = Number(result.lastInsertRowid);
 
       if (initialStatus === 'approved') {
-        const finalized = finalizeApprovedCompletion(completionId);
+        const finalized = finishCompletion(completionId);
         return { completionId, ...finalized };
       }
 
@@ -392,19 +400,22 @@ choresRouter.post(
         'chore_submitted',
         `${req.user!.displayName} submitted "${chore.title}" for approval${photoFilename ? ' (with photo proof)' : ''}.`
       );
-      return { completionId, grants: [], familyCompleted: false };
+      return { completionId, grants: [], familyCompleted: false, bonuses: [] };
     });
 
     const outcome = tx();
     const freshChore = db.prepare('SELECT * FROM chores WHERE id = ?').get(chore.id) as DbChoreRow;
-    const myGrant = outcome.grants.find((g) => g.userId === userId) || null;
+    const user = getUserById(userId)!;
+    // Compares whole levels, because a quest can add XP on top of the chore's.
+    const grant = user.level > req.user!.level ? { leveledUp: true, newLevel: user.level, newRankTitle: user.rankTitle } : null;
 
     res.status(201).json({
       status: initialStatus,
       chore: buildChoreDTO(freshChore, userId),
-      user: getUserById(userId),
-      grant: myGrant,
+      user,
+      grant,
       familyCompleted: outcome.familyCompleted,
+      bonuses: outcome.bonuses.map((b) => b.message),
     });
   }
 );
@@ -486,7 +497,7 @@ choresRouter.post(
       ).run(nextStatus, reviewNote.trim() || null, req.user!.id, id);
 
       if (decision === 'approve') {
-        return finalizeApprovedCompletion(id);
+        return finishCompletion(id);
       }
 
       const chore = db.prepare('SELECT title FROM chores WHERE id = ?').get(row.chore_id) as {
@@ -501,7 +512,7 @@ choresRouter.post(
         'chore_rejected',
         `${req.user!.displayName} requested a redo from ${submitter.display_name} on "${chore.title}"${reviewNote.trim() ? `: "${reviewNote.trim()}"` : ''}.`
       );
-      return { grants: [], familyCompleted: false };
+      return { grants: [], familyCompleted: false, bonuses: [] };
     });
 
     const outcome = tx();
@@ -509,6 +520,7 @@ choresRouter.post(
       ok: true,
       grants: outcome.grants,
       familyCompleted: outcome.familyCompleted,
+      bonuses: outcome.bonuses.map((b) => b.message),
       user: getUserById(req.user!.id),
     });
   }

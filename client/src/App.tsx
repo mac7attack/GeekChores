@@ -7,6 +7,9 @@ import { DashboardPage } from './pages/DashboardPage';
 import { ApprovalsPage } from './pages/ApprovalsPage';
 import { ShopPage } from './pages/ShopPage';
 import { AvatarStudioPage } from './pages/AvatarStudioPage';
+import { QuestsPage } from './pages/QuestsPage';
+import { AllowancePage } from './pages/AllowancePage';
+import { ArcadePage } from './pages/ArcadePage';
 import { ForgePage } from './pages/ForgePage';
 import { CommandCenterPage } from './pages/CommandCenterPage';
 
@@ -44,6 +47,9 @@ function AppShell() {
         {safeTab === 'approvals' && isManager && <ApprovalsPage />}
         {safeTab === 'shop' && <ShopPage onNavigate={setActiveTab} />}
         {safeTab === 'avatar' && <AvatarStudioPage />}
+        {safeTab === 'quests' && <QuestsPage />}
+        {safeTab === 'allowance' && <AllowancePage />}
+        {safeTab === 'arcade' && <ArcadePage onNavigate={setActiveTab} />}
         {safeTab === 'forge' && <ForgePage onNavigate={setActiveTab} />}
         {safeTab === 'command' && isManager && <CommandCenterPage />}
       </main>

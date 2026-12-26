@@ -61,6 +61,7 @@ export interface UserPublic {
   credits: number;
   avatar: AvatarConfig;
   snakeHighScore: number;
+  streak: StreakDTO;
   ownedGearIds: string[];
   active: boolean;
   createdAt: string;
@@ -74,6 +75,8 @@ export interface ChoreDTO {
   icon: string;
   xpReward: number;
   creditReward: number;
+  /** Paid to each kid who finishes the chore. */
+  allowanceCents: number;
   assignmentType: AssignmentType;
   recurrence: RecurrenceType;
   approvalMode: ApprovalMode;
@@ -251,6 +254,65 @@ export interface HouseholdSettingsDTO {
   themeId: string;
   timezone: string;
   availableThemes: ThemeSummaryDTO[];
+}
+
+export interface StreakDTO {
+  current: number;
+  best: number;
+  doneToday: boolean;
+  restDayLeft: boolean;
+  next: { days: number; credits: number } | null;
+}
+
+/** Bonus credits for each streak length, paid once per streak. */
+export const STREAK_MILESTONES = [
+  { days: 3, credits: 10 },
+  { days: 7, credits: 30 },
+  { days: 14, credits: 60 },
+  { days: 30, credits: 150 },
+  { days: 60, credits: 300 },
+  { days: 100, credits: 500 },
+];
+
+export interface QuestDTO {
+  id: number;
+  title: string;
+  description: string;
+  target: number;
+  progress: number;
+  contributions: { userId: number; count: number }[];
+  startsOn: string;
+  endsOn: string;
+  xpReward: number;
+  creditReward: number;
+  prize: string;
+  status: 'active' | 'complete' | 'ended';
+}
+
+export interface AllowanceDTO {
+  userId: number;
+  displayName: string;
+  owedCents: number;
+  entries: { id: number; choreTitle: string; day: string; cents: number }[];
+  payouts: { id: number; cents: number; paidAt: string; paidBy: string | null }[];
+}
+
+export const MAX_ALLOWANCE_CENTS = 10000;
+
+export const ARCADE_GAMES = {
+  memory: { name: 'Memory Match', maxScore: 1000 },
+  catch: { name: 'Gem Catch', maxScore: 9999 },
+  code: { name: 'Code Breaker', maxScore: 1000 },
+} as const;
+export type ArcadeGameId = keyof typeof ARCADE_GAMES;
+
+/** Arcade plays earned by each chore finished today. */
+export const PLAYS_PER_CHORE = 2;
+
+export interface ArcadeStatusDTO {
+  playsLeft: number;
+  playsPerChore: number;
+  scores: Record<ArcadeGameId, { userId: number; displayName: string; score: number }[]>;
 }
 
 export const FORGE_REQUIRED_LEVEL = 5;

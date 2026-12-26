@@ -16,6 +16,7 @@ export interface DbChoreRow {
   icon: string;
   xp_reward: number;
   credit_reward: number;
+  allowance_cents: number;
   assignment_type: AssignmentType;
   recurrence: RecurrenceType;
   approval_mode: ApprovalMode;
@@ -220,6 +221,7 @@ export function buildChoreDTO(chore: DbChoreRow, viewerUserId: number): ChoreDTO
     icon: chore.icon,
     xpReward: chore.xp_reward,
     creditReward: chore.credit_reward,
+    allowanceCents: chore.allowance_cents,
     assignmentType: chore.assignment_type,
     recurrence: chore.recurrence,
     approvalMode: chore.approval_mode,
