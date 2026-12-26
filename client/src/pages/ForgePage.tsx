@@ -389,7 +389,7 @@ export function ForgePage({ onNavigate }: ForgePageProps) {
             {status.requiredParts.map((part) => (
               <span
                 key={part.id}
-                className={`rounded-lg px-2 py-0.5 text-[11px] font-semibold ${
+                className={`rounded-lg px-2 py-0.5 text-xs font-semibold ${
                   part.owned
                     ? 'bg-emerald-500/20 text-emerald-200'
                     : 'bg-slate-800 text-slate-400'
@@ -660,7 +660,7 @@ export function ForgePage({ onNavigate }: ForgePageProps) {
                 <ArrowRight className="h-6 w-6" />
               </button>
             </div>
-            <p className="mt-2 text-[11px] text-slate-500">
+            <p className="mt-2 text-xs text-slate-500">
               Use Arrow Keys / WASD, swipe on the board, or tap the D-Pad.
             </p>
           </div>

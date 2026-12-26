@@ -4,6 +4,9 @@ A self-hosted RPG household chore tracker and rewards web app built for families
 
 ## What's New
 
+### v1.3.1 — Easier on tablets
+- The whole menu fits on a tablet without scrolling. Buttons and small text are bigger, and mission cards no longer run past the edge on phones.
+
 ### v1.3 — Family code
 - A code typed once per tablet hides your family's names from anyone else who finds the site. It is off until you set it.
 

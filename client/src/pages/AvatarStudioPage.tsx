@@ -131,7 +131,7 @@ export function AvatarStudioPage() {
                   <button
                     key={c}
                     onClick={() => setDraft({ ...draft, skinColor: c })}
-                    className={`h-8 w-8 rounded-full border-2 transition ${
+                    className={`h-11 w-11 rounded-full border-2 transition ${
                       draft.skinColor === c ? 'scale-110 border-white' : 'border-transparent'
                     }`}
                     style={{ backgroundColor: c }}
@@ -147,7 +147,7 @@ export function AvatarStudioPage() {
                   <button
                     key={style}
                     onClick={() => setDraft({ ...draft, hairStyle: style })}
-                    className={`rounded-xl px-3 py-1.5 text-xs font-bold capitalize transition ${
+                    className={`min-h-[44px] rounded-xl px-3.5 py-1.5 text-sm font-bold capitalize transition ${
                       draft.hairStyle === style
                         ? 'bg-sky-500 text-white'
                         : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
@@ -166,7 +166,7 @@ export function AvatarStudioPage() {
                   <button
                     key={c}
                     onClick={() => setDraft({ ...draft, hairColor: c })}
-                    className={`h-8 w-8 rounded-full border-2 transition ${
+                    className={`h-11 w-11 rounded-full border-2 transition ${
                       draft.hairColor === c ? 'scale-110 border-white' : 'border-transparent'
                     }`}
                     style={{ backgroundColor: c }}
@@ -182,7 +182,7 @@ export function AvatarStudioPage() {
                   <button
                     key={c}
                     onClick={() => setDraft({ ...draft, eyeColor: c })}
-                    className={`h-8 w-8 rounded-full border-2 transition ${
+                    className={`h-11 w-11 rounded-full border-2 transition ${
                       draft.eyeColor === c ? 'scale-110 border-white' : 'border-transparent'
                     }`}
                     style={{ backgroundColor: c }}
@@ -200,7 +200,7 @@ export function AvatarStudioPage() {
                   <button
                     key={bg.id}
                     onClick={() => setDraft({ ...draft, bgStyle: bg.id })}
-                    className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                    className={`min-h-[44px] rounded-xl px-3.5 py-1.5 text-sm font-bold transition ${
                       draft.bgStyle === bg.id
                         ? 'bg-sky-500 text-white'
                         : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
@@ -238,7 +238,7 @@ export function AvatarStudioPage() {
                     {allowNone && (
                       <button
                         onClick={() => setDraft({ ...draft, [field]: null })}
-                        className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${
+                        className={`min-h-[44px] rounded-xl px-3.5 py-1.5 text-sm font-semibold ${
                           draft[field] === null
                             ? 'bg-sky-500 text-white'
                             : 'bg-slate-800 text-slate-400 hover:text-white'
@@ -251,7 +251,7 @@ export function AvatarStudioPage() {
                       <button
                         key={item.id}
                         onClick={() => setDraft({ ...draft, [field]: item.id })}
-                        className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${
+                        className={`min-h-[44px] rounded-xl px-3.5 py-1.5 text-sm font-semibold ${
                           draft[field] === item.id
                             ? 'bg-sky-500 text-white'
                             : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
@@ -303,7 +303,7 @@ export function AvatarStudioPage() {
                       <button
                         key={cid}
                         onClick={() => setDraft({ ...draft, laserSwordColor: cid })}
-                        className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold ${
+                        className={`inline-flex items-center gap-1.5 min-h-[44px] rounded-xl px-3.5 py-1.5 text-sm font-bold ${
                           draft.laserSwordColor === cid
                             ? 'bg-slate-700 text-white ring-2 ring-white'
                             : 'bg-slate-800/80 text-slate-300'
@@ -329,7 +329,7 @@ export function AvatarStudioPage() {
                     <button
                       key={h}
                       onClick={() => setDraft({ ...draft, laserSwordHilt: h })}
-                      className={`rounded-xl px-3 py-1.5 text-xs font-bold capitalize ${
+                      className={`min-h-[44px] rounded-xl px-3.5 py-1.5 text-sm font-bold capitalize ${
                         draft.laserSwordHilt === h
                           ? 'bg-purple-500 text-white'
                           : 'bg-slate-800 text-slate-300'

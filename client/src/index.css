@@ -69,3 +69,10 @@ body {
   scrollbar-width: thin;
   scrollbar-color: rgb(148 163 184 / 0.35) transparent;
 }
+
+/* Every button on a touch screen is at least a fingertip tall. */
+@media (pointer: coarse) {
+  main button {
+    min-height: 44px;
+  }
+}

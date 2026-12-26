@@ -82,7 +82,7 @@ export function LoginPage() {
                     size={120}
                     className="ring-2 ring-slate-700/80 transition group-hover:ring-sky-400"
                   />
-                  <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-space-950 px-2.5 py-0.5 text-[11px] font-bold text-sky-300 ring-1 ring-sky-400/40">
+                  <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-space-950 px-2.5 py-0.5 text-xs font-bold text-sky-300 ring-1 ring-sky-400/40">
                     LVL {member.level}
                   </span>
                 </div>
@@ -90,7 +90,7 @@ export function LoginPage() {
                 <div className="mt-4 text-lg font-bold text-white">{member.displayName}</div>
                 <div className="text-xs text-slate-400">{member.rankTitle}</div>
 
-                <div className="mt-2.5 flex items-center gap-1.5 text-[11px] font-semibold">
+                <div className="mt-2.5 flex items-center gap-1.5 text-xs font-semibold">
                   {member.role === 'admin' && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 px-2 py-0.5 text-amber-300">
                       <Shield className="h-3 w-3" /> Admin

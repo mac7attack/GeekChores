@@ -163,7 +163,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
               size={128}
               className="ring-2 ring-sky-400/50 transition group-hover:scale-[1.03]"
             />
-            <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-sky-500 px-2.5 py-0.5 text-[10px] font-bold uppercase text-white">
+            <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-sky-500 px-2.5 py-0.5 text-xs font-bold uppercase text-white">
               Customize
             </span>
           </button>
@@ -236,7 +236,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
       )}
 
       {/* Main Grid */}
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Missions Column */}
         <div className="space-y-4 lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -252,7 +252,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                 <button
                   key={key}
                   onClick={() => setFilter(key)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  className={`min-h-[44px] rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
                     filter === key
                       ? 'bg-sky-500 text-white'
                       : 'text-slate-400 hover:text-white'
@@ -273,7 +273,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
               No missions in this view yet. Ask a Parent or Admin to assign some on the Command Bridge!
             </div>
           ) : (
-            <div className="grid gap-3.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               {visibleChores.map((chore) => {
                 const turnUser =
                   chore.currentRotationUserId
@@ -302,14 +302,14 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                           )}
                         </div>
                         <div className="flex shrink-0 flex-col items-end gap-1">
-                          <span className="rounded-lg bg-sky-500/20 px-2 py-0.5 text-[11px] font-bold text-sky-300">
+                          <span className="rounded-lg bg-sky-500/20 px-2 py-0.5 text-xs font-bold text-sky-300">
                             +{chore.xpReward} XP
                           </span>
-                          <span className="rounded-lg bg-amber-400/15 px-2 py-0.5 text-[11px] font-bold text-amber-300">
+                          <span className="rounded-lg bg-amber-400/15 px-2 py-0.5 text-xs font-bold text-amber-300">
                             +{chore.creditReward} {theme.terminology.currencyShort}
                           </span>
                           {chore.allowanceCents > 0 && (
-                            <span className="rounded-lg bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-300">
+                            <span className="rounded-lg bg-emerald-500/15 px-2 py-0.5 text-xs font-bold text-emerald-300">
                               {money(chore.allowanceCents)}
                             </span>
                           )}
@@ -321,7 +321,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                       )}
 
                       {/* Badges */}
-                      <div className="mt-3 flex flex-wrap gap-1.5 text-[10px] font-bold uppercase tracking-wide">
+                      <div className="mt-3 flex flex-wrap gap-1.5 text-xs font-bold uppercase tracking-wide">
                         <span className="rounded-md bg-slate-800 px-2 py-0.5 text-slate-300">
                           {chore.recurrence === 'one_time' ? '1-Time' : chore.recurrence}
                         </span>
@@ -365,7 +365,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                       {/* Family Squad progress */}
                       {chore.assignmentType === 'family' && chore.familyProgress && (
                         <div className="mt-3 rounded-xl border border-purple-400/25 bg-purple-950/25 p-2.5">
-                          <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold text-purple-200">
+                          <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-purple-200">
                             <span>
                               Squad Progress: {chore.familyProgress.completedUserIds.length}/
                               {chore.familyProgress.requiredUserIds.length}
@@ -384,7 +384,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                               return (
                                 <span
                                   key={uid}
-                                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
                                     done
                                       ? 'bg-emerald-500/25 text-emerald-200'
                                       : pend
@@ -493,7 +493,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                     <div className="truncate text-sm font-bold text-white">
                       {member.displayName}
                     </div>
-                    <div className="text-[11px] text-slate-400">
+                    <div className="text-xs text-slate-400">
                       Lvl {member.level} · {member.xp} XP
                     </div>
                   </div>
