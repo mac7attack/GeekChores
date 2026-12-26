@@ -43,6 +43,11 @@ export function initDatabase(): void {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS trusted_devices (
+      token_hash TEXT PRIMARY KEY,
+      last_seen TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     CREATE TABLE IF NOT EXISTS user_gear (
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       gear_id TEXT NOT NULL,

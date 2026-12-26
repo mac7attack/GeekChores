@@ -46,15 +46,15 @@ export function destroyUserSessions(userId: number, exceptToken = ''): void {
   db.prepare('DELETE FROM sessions WHERE user_id = ? AND token != ?').run(userId, exceptToken);
 }
 
-export function setSessionCookie(req: Request, res: Response, token: string): void {
-  const isHttps =
-    req.secure ||
-    req.headers['x-forwarded-proto'] === 'https';
+export function isHttps(req: Request): boolean {
+  return req.secure || req.headers['x-forwarded-proto'] === 'https';
+}
 
+export function setSessionCookie(req: Request, res: Response, token: string): void {
   res.cookie(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: isHttps,
+    secure: isHttps(req),
     maxAge: SESSION_TTL_MS,
     path: '/',
   });

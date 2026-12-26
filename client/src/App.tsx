@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar, type NavTab } from './components/Navbar';
 import { SetupPage } from './pages/SetupPage';
+import { FamilyCodePage } from './pages/FamilyCodePage';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ApprovalsPage } from './pages/ApprovalsPage';
@@ -14,7 +15,7 @@ import { ForgePage } from './pages/ForgePage';
 import { CommandCenterPage } from './pages/CommandCenterPage';
 
 function AppShell() {
-  const { loading, initialized, user } = useAuth();
+  const { loading, initialized, user, needsFamilyCode } = useAuth();
   const [activeTab, setActiveTab] = useState<NavTab>('missions');
 
   if (loading) {
@@ -30,7 +31,7 @@ function AppShell() {
   }
 
   if (!user) {
-    return <LoginPage />;
+    return needsFamilyCode ? <FamilyCodePage /> : <LoginPage />;
   }
 
   const isManager = user.role === 'admin' || user.role === 'adult';

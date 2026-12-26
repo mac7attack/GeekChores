@@ -25,6 +25,8 @@ import type {
   UserRole,
 } from '../../../shared/types';
 
+import { FamilyCodeCard } from '../components/FamilyCodeCard';
+
 export function CommandCenterPage() {
   const { user, theme, refreshStatus } = useAuth();
   const [subTab, setSubTab] = useState<'chores' | 'crew' | 'rewards' | 'settings'>('chores');
@@ -413,6 +415,15 @@ export function CommandCenterPage() {
       )}
 
       {/* === CREW ROSTER TAB === */}
+      {subTab === 'crew' && isAdmin && settings && !settings.familyCodeSet && (
+        <div className="hud-card flex flex-wrap items-center justify-between gap-3 border-amber-400/50 p-4 text-sm text-amber-100">
+          <span>Anyone who finds this site can see these names. A family code hides them.</span>
+          <button type="button" onClick={() => setSubTab('settings')} className="hud-btn-gold text-sm">
+            Set a family code
+          </button>
+        </div>
+      )}
+
       {subTab === 'crew' && (
         <div className="grid gap-6 lg:grid-cols-3">
           {isAdmin && (
@@ -636,6 +647,14 @@ export function CommandCenterPage() {
               Save Settings
             </button>
           </form>
+
+          <FamilyCodeCard
+            isSet={settings.familyCodeSet}
+            onChanged={async (message) => {
+              await loadAll();
+              showToast(message);
+            }}
+          />
 
           <div className="hud-card space-y-4 p-5">
             <div>

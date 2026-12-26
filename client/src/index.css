@@ -63,3 +63,9 @@ body {
 .laser-blade-glow {
   animation: bladePulse 1.8s ease-in-out infinite;
 }
+
+/* The menu scrolls sideways on tablets and phones; a full scrollbar looks broken there. */
+.slim-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(148 163 184 / 0.35) transparent;
+}

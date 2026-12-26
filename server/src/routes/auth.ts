@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import {
   applyThemeToStandardChores,
   db,
@@ -27,6 +27,7 @@ import {
   verifySecret,
   type AuthedRequest,
 } from '../auth.js';
+import { deviceIsTrusted, familyCodeIsSet, familyCodeMatches, renewDevice, trustDevice } from '../familyCode.js';
 import { clearFailures, recordFailure, secondsUntilAllowed } from '../loginThrottle.js';
 import {
   calculateLevelFromXp,
@@ -67,10 +68,27 @@ authRouter.get('/status', (req: AuthedRequest, res) => {
     }
   }
 
+  // Someone signed in has already proven who they are.
+  const trusted = deviceIsTrusted(req);
+  if (familyCodeIsSet()) {
+    if (trusted) renewDevice(req, res);
+    else if (user) trustDevice(req, res);
+  }
+  const needsFamilyCode = !trusted && !user;
+
   const theme = getThemePack(themeId);
   const availableThemes = listThemeSummaries();
 
-  res.json({ initialized, householdName, themeId: theme.id, timezone, theme, availableThemes, user });
+  res.json({
+    initialized,
+    householdName: needsFamilyCode ? '' : householdName,
+    themeId: theme.id,
+    timezone: needsFamilyCode ? '' : timezone,
+    theme,
+    availableThemes,
+    user,
+    needsFamilyCode,
+  });
 });
 
 authRouter.post('/setup', (req, res) => {
@@ -165,7 +183,38 @@ authRouter.post('/setup', (req, res) => {
   res.status(201).json({ user });
 });
 
-authRouter.get('/roster', (_req, res) => {
+/** Sends a 429 and returns true if these keys must wait. */
+function mustWait(res: Response, keys: string[]): boolean {
+  const wait = secondsUntilAllowed(keys);
+  if (wait <= 0) return false;
+  res.setHeader('Retry-After', String(wait));
+  res.status(429).json({ error: `Too many tries. Wait ${wait < 90 ? `${wait} seconds` : `${Math.ceil(wait / 60)} minutes`} and try again.` });
+  return true;
+}
+
+authRouter.post('/family-code', (req, res) => {
+  const { code } = req.body as { code?: unknown };
+  if (deviceIsTrusted(req)) {
+    res.json({ ok: true });
+    return;
+  }
+  const keys = [`ip:${req.ip}`, 'family-code'];
+  if (mustWait(res, keys)) return;
+  if (typeof code !== 'string' || code.length > 200 || !familyCodeMatches(code)) {
+    recordFailure(keys);
+    res.status(401).json({ error: 'That is not the family code.' });
+    return;
+  }
+  clearFailures('family-code');
+  trustDevice(req, res);
+  res.json({ ok: true });
+});
+
+authRouter.get('/roster', (req, res) => {
+  if (!deviceIsTrusted(req)) {
+    res.status(401).json({ error: 'Enter the family code first.' });
+    return;
+  }
   const themeId = getSetting('theme_id', 'galactic-quest');
   const rows = db
     .prepare(
@@ -234,12 +283,20 @@ authRouter.post('/login', (req, res) => {
 
   const ipKey = `ip:${req.ip}`;
   const userKey = `user:${row?.id ?? 'unknown'}`;
-  const wait = secondsUntilAllowed([ipKey, userKey]);
-  if (wait > 0) {
-    res.setHeader('Retry-After', String(wait));
-    res.status(429).json({ error: `Too many tries. Wait ${wait < 90 ? `${wait} seconds` : `${Math.ceil(wait / 60)} minutes`} and try again.` });
-    return;
-  }
+  // Without the family code, only a parent's username and password work, and the
+  // answers never tell whether a name exists.
+  const trusted = deviceIsTrusted(req);
+  if (!trusted) {
+    const parent = row?.active === 1 && row.role !== 'kid' && typeof userId !== 'number' ? row : undefined;
+    const keys = parent ? [ipKey, userKey] : [ipKey];
+    if (mustWait(res, keys)) return;
+    if (!parent || typeof password !== 'string' || !verifySecret(password, parent.password_hash)) {
+      recordFailure(keys);
+      res.status(401).json({ error: 'That username or password is not right.' });
+      return;
+    }
+    trustDevice(req, res);
+  } else if (mustWait(res, [ipKey, userKey])) return;
 
   if (!row || row.active !== 1) {
     recordFailure([ipKey]);

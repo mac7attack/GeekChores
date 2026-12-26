@@ -11,9 +11,11 @@ interface AuthStatusResponse {
   theme: ThemePack;
   availableThemes: ThemeSummaryDTO[];
   user: UserPublic | null;
+  needsFamilyCode: boolean;
 }
 
 interface AuthContextValue {
+  needsFamilyCode: boolean;
   loading: boolean;
   initialized: boolean;
   householdName: string;
@@ -50,6 +52,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<ThemePack>(GALACTIC_QUEST_FALLBACK);
   const [availableThemes, setAvailableThemes] = useState<ThemeSummaryDTO[]>([]);
   const [user, setUser] = useState<UserPublic | null>(null);
+  const [needsFamilyCode, setNeedsFamilyCode] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
 
   useEffect(() => {
@@ -78,6 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (data.theme) setTheme(data.theme);
       if (Array.isArray(data.availableThemes)) setAvailableThemes(data.availableThemes);
       setUser(data.user);
+      setNeedsFamilyCode(data.needsFamilyCode);
       if (data.user && (data.user.role === 'admin' || data.user.role === 'adult')) {
         void refreshPendingCount();
       } else {
@@ -92,6 +96,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     void refreshStatus();
+    const onSignedOut = () => void refreshStatus();
+    window.addEventListener('geekchores:signed-out', onSignedOut);
+    return () => window.removeEventListener('geekchores:signed-out', onSignedOut);
   }, [refreshStatus]);
 
   const logout = useCallback(async () => {
@@ -103,6 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   return (
     <AuthContext.Provider
       value={{
+        needsFamilyCode,
         loading,
         initialized,
         householdName,

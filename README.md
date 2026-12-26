@@ -4,6 +4,9 @@ A self-hosted RPG household chore tracker and rewards web app built for families
 
 ## What's New
 
+### v1.3 — Family code
+- A code typed once per tablet hides your family's names from anyone else who finds the site. It is off until you set it.
+
 ### v1.2 — Streaks, family quests, allowance and arcade
 - **Streaks**: Finish at least one chore a day to build a streak. One missed day each week (Monday to Sunday) is a rest day and doesn't end it. Bonus credits at 3, 7, 14, 30, 60 and 100 days.
 - **Family quests**: Parents set a shared goal, such as 20 chores in 7 days. Every finished chore counts, and everyone gets the reward. Add a real-life prize if you like.
@@ -36,6 +39,7 @@ A self-hosted RPG household chore tracker and rewards web app built for families
 ## Features
 
 - **Household Roster & Roles**: Admin can add **Adults (Parents)** and **Kids**—everyone gets a customizable RPG avatar and can be assigned chores.
+- **Family Code**: Set one under Settings and each tablet or browser asks for it once. Until then it shows no names, and only a parent's username and password work. No email needed. Changing the code signs out every other device.
 - **Tablet-Friendly Family Sign-In**: Avatar Picker kiosk with optional 4-digit PIN (or 1-tap sign-in) for kids and password protection for adults/admins.
 - **20 Pre-Populated Standard Missions**: Ready out of the box on first launch, and fully editable alongside unlimited custom chores created by Admins and Parents.
 - **Flexible Assignment & Schedule Modes**:
