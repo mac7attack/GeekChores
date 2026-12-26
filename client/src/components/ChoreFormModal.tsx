@@ -353,7 +353,7 @@ export function ChoreFormModal({
                         }`}
                       >
                         {u.displayName}
-                        <span className="ml-1.5 text-[10px] uppercase opacity-70">
+                        <span className="ml-1.5 text-xs uppercase opacity-70">
                           {u.role}
                         </span>
                       </button>
@@ -364,7 +364,7 @@ export function ChoreFormModal({
                 {/* Rotation order controls */}
                 {assignmentType === 'rotating' && assignedUserIds.length > 1 && (
                   <div className="rounded-xl border border-slate-700/80 bg-space-950/70 p-2.5">
-                    <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
                       Rotation Order
                     </div>
                     <div className="space-y-1">

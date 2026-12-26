@@ -151,7 +151,7 @@ export function ShopPage({ onNavigate }: ShopPageProps) {
         <div className="flex items-center gap-2 rounded-2xl border border-amber-400/40 bg-amber-400/10 px-4 py-2.5">
           <Coins className="h-5 w-5 text-amber-400" />
           <div>
-            <div className="text-[10px] font-bold uppercase tracking-wider text-amber-200/80">
+            <div className="text-xs font-bold uppercase tracking-wider text-amber-200/80">
               Your Balance
             </div>
             <div className="text-lg font-extrabold leading-none text-amber-300">
@@ -220,7 +220,7 @@ export function ShopPage({ onNavigate }: ShopPageProps) {
               </button>
             )}
             <p className="mt-3 text-xs text-slate-400">
-              Tap any item&apos;s Preview button to see it on your character before buying!
+              Tap any item&apos;s Try On button to see it on your character before buying!
             </p>
           </div>
 
@@ -238,7 +238,7 @@ export function ShopPage({ onNavigate }: ShopPageProps) {
                 <button
                   key={cat}
                   onClick={() => setGearFilter(cat)}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                  className={`min-h-[44px] rounded-xl px-3.5 py-1.5 text-sm font-bold transition ${
                     gearFilter === cat
                       ? 'bg-sky-500/25 text-sky-200 ring-1 ring-sky-400/60'
                       : 'bg-slate-800/70 text-slate-400 hover:text-white'
@@ -260,11 +260,11 @@ export function ShopPage({ onNavigate }: ShopPageProps) {
                   >
                     <div>
                       <div className="flex items-start justify-between gap-2">
-                        <span className="text-[10px] font-extrabold uppercase tracking-wider opacity-80">
+                        <span className="text-xs font-extrabold uppercase tracking-wider opacity-80">
                           {item.rarity} · {item.category}
                         </span>
                         {item.minLevel > 1 && (
-                          <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-300">
+                          <span className="rounded bg-slate-800 px-1.5 py-0.5 text-xs font-bold text-slate-300">
                             Lvl {item.minLevel}+
                           </span>
                         )}
@@ -355,7 +355,7 @@ export function ShopPage({ onNavigate }: ShopPageProps) {
                 >
                   <div>
                     <div className="flex items-center justify-between">
-                      <span className="rounded-full bg-purple-500/20 px-2.5 py-0.5 text-[11px] font-bold text-purple-200">
+                      <span className="rounded-full bg-purple-500/20 px-2.5 py-0.5 text-xs font-bold text-purple-200">
                         Forge Component
                       </span>
                       <span className="text-xs font-semibold text-slate-400">
@@ -450,7 +450,7 @@ export function ShopPage({ onNavigate }: ShopPageProps) {
                       </div>
                     </div>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                      className={`rounded-full px-2 py-0.5 text-xs font-bold uppercase ${
                         r.status === 'fulfilled'
                           ? 'bg-emerald-500/20 text-emerald-300'
                           : r.status === 'cancelled'

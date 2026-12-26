@@ -104,7 +104,7 @@ export function SetupPage() {
                       />
                     </div>
                     <div className="mt-2 text-sm font-bold text-white">{t.name}</div>
-                    <div className="mt-0.5 line-clamp-2 text-[11px] text-slate-400">
+                    <div className="mt-0.5 line-clamp-2 text-xs text-slate-400">
                       {t.tagline}
                     </div>
                   </button>
@@ -125,7 +125,7 @@ export function SetupPage() {
             />
             <div className="mt-4 w-full space-y-2.5">
               <div>
-                <div className="mb-1 text-[11px] font-semibold uppercase text-slate-400">
+                <div className="mb-1 text-xs font-semibold uppercase text-slate-400">
                   Skin / Species Tone
                 </div>
                 <div className="flex flex-wrap justify-center gap-1.5">
@@ -146,7 +146,7 @@ export function SetupPage() {
               </div>
 
               <div>
-                <div className="mb-1 text-[11px] font-semibold uppercase text-slate-400">
+                <div className="mb-1 text-xs font-semibold uppercase text-slate-400">
                   Hair Style
                 </div>
                 <div className="flex flex-wrap justify-center gap-1">

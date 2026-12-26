@@ -98,7 +98,7 @@ export function AllowancePage() {
                         if (!window.confirm(`Remove ${money(e.cents)} for "${e.choreTitle}"? This cannot be undone.`)) return;
                         void change(`/api/allowance/entries/${e.id}`, { method: 'DELETE' }, `Removed ${money(e.cents)}.`);
                       }}
-                      className="rounded-lg px-2 py-1.5 text-xs text-slate-400 hover:bg-slate-800 hover:text-rose-300"
+                      className="min-h-[44px] rounded-lg px-3 py-1.5 text-sm text-slate-400 hover:bg-slate-800 hover:text-rose-300"
                     >
                       Remove
                     </button>
@@ -128,7 +128,7 @@ export function AllowancePage() {
                           if (!window.confirm(`Undo this ${money(pay.cents)} payment? The amount will be owed again.`)) return;
                           void change(`/api/allowance/payouts/${pay.id}`, { method: 'DELETE' }, `${money(pay.cents)} is owed again.`);
                         }}
-                        className="rounded-lg px-2 py-1 text-xs text-sky-300 hover:bg-slate-800"
+                        className="min-h-[44px] rounded-lg px-3 py-1 text-sm text-sky-300 hover:bg-slate-800"
                       >
                         Undo
                       </button>

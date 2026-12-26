@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import {
   CheckSquare,
   Coins,
@@ -27,6 +28,10 @@ interface NavbarProps {
 
 export function Navbar({ activeTab, onSelectTab }: NavbarProps) {
   const { user, householdName, theme, pendingCount, logout } = useAuth();
+  const activeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [activeTab]);
   if (!user) return null;
 
   const isManager = user.role === 'admin' || user.role === 'adult';
@@ -101,7 +106,7 @@ export function Navbar({ activeTab, onSelectTab }: NavbarProps) {
             <div className="min-w-[115px]">
               <div className="flex items-center justify-between gap-2 text-xs font-bold text-white">
                 <span className="truncate">{user.displayName}</span>
-                <span className="rounded bg-sky-500/20 px-1.5 py-0.5 text-[10px] text-sky-300">
+                <span className="rounded bg-sky-500/20 px-1.5 py-0.5 text-xs text-sky-300">
                   LVL {user.level}
                 </span>
               </div>
@@ -125,7 +130,8 @@ export function Navbar({ activeTab, onSelectTab }: NavbarProps) {
           <button
             onClick={() => void logout()}
             title="Switch Explorer / Sign Out"
-            className="hud-btn-ghost px-3 py-2 text-xs"
+            aria-label="Switch Explorer / Sign Out"
+            className="hud-btn-ghost min-h-[44px] px-3 py-2 text-sm"
           >
             <LogOut className="h-4 w-4" />
             <span className="hidden md:inline">Switch</span>
@@ -133,15 +139,18 @@ export function Navbar({ activeTab, onSelectTab }: NavbarProps) {
         </div>
       </div>
 
-      {/* Nav Tabs (Tablet-friendly horizontal bar) */}
+      {/* Nav tabs. Tablets stack the icon over the word, so every tab fits without
+          scrolling; phones scroll, and the open tab is brought into view. */}
       <nav className="slim-scroll mx-auto flex max-w-6xl gap-1.5 overflow-x-auto px-4 pb-2.5">
         {tabs.map((tab) => {
           const active = activeTab === tab.id;
           return (
             <button
               key={tab.id}
+              ref={active ? activeRef : undefined}
+              aria-current={active ? 'page' : undefined}
               onClick={() => onSelectTab(tab.id)}
-              className={`relative flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
+              className={`relative flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition sm:min-w-0 sm:flex-1 sm:flex-col sm:justify-center sm:gap-1 sm:px-1 sm:text-xs lg:flex-initial lg:flex-row lg:gap-2 lg:px-3.5 lg:text-sm ${
                 active
                   ? 'bg-sky-500/20 text-sky-200 ring-1 ring-sky-400/60'
                   : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-100'
@@ -150,12 +159,12 @@ export function Navbar({ activeTab, onSelectTab }: NavbarProps) {
               {tab.icon}
               <span>{tab.label}</span>
               {tab.badge !== undefined && (
-                <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[11px] font-bold leading-none text-white">
+                <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-xs sm:absolute sm:right-1 sm:top-0.5 lg:static font-bold leading-none text-white">
                   {tab.badge}
                 </span>
               )}
               {tab.highlight && (
-                <Flame className="h-3.5 w-3.5 animate-pulse text-amber-400" />
+                <Flame className="h-3.5 w-3.5 animate-pulse text-amber-400 sm:absolute sm:right-1 sm:top-1 lg:static" />
               )}
             </button>
           );

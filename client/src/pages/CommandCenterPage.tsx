@@ -336,12 +336,12 @@ export function CommandCenterPage() {
                       <div className="flex items-center gap-2">
                         <h3 className="font-bold text-white">{chore.title}</h3>
                         {chore.isStandard && (
-                          <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">
+                          <span className="rounded bg-slate-800 px-1.5 py-0.5 text-xs text-slate-400">
                             Standard
                           </span>
                         )}
                         {chore.archived && (
-                          <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] text-emerald-300">
+                          <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-xs text-emerald-300">
                             Completed 1-Time
                           </span>
                         )}
@@ -358,7 +358,7 @@ export function CommandCenterPage() {
                     </div>
                   </div>
 
-                  <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] font-bold uppercase text-slate-300">
+                  <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-bold uppercase text-slate-300">
                     <span className="rounded bg-slate-800 px-2 py-0.5">{chore.assignmentType}</span>
                     <span className="rounded bg-slate-800 px-2 py-0.5">{chore.recurrence}</span>
                     <span className="rounded bg-slate-800 px-2 py-0.5">
@@ -509,11 +509,11 @@ export function CommandCenterPage() {
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-white">{member.displayName}</span>
-                      <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-bold uppercase text-sky-300">
+                      <span className="rounded-full bg-slate-800 px-2 py-0.5 text-xs font-bold uppercase text-sky-300">
                         {member.role}
                       </span>
                       {member.role === 'kid' && (
-                        <span className="text-[11px] text-slate-400">
+                        <span className="text-xs text-slate-400">
                           {member.hasPin ? '🔒 PIN enabled' : '👆 1-Tap Login'}
                         </span>
                       )}
@@ -700,7 +700,7 @@ export function CommandCenterPage() {
                           style={{ backgroundColor: t.palette.accentSecondary }}
                         />
                         <span className="font-bold text-white">{t.name}</span>
-                        <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-300">
+                        <span className="rounded bg-slate-800 px-1.5 py-0.5 text-xs font-bold uppercase text-slate-300">
                           {t.source === 'custom' ? 'Custom Drop-In' : t.avatarStyle}
                         </span>
                       </div>
